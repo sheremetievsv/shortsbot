@@ -1,14 +1,13 @@
+# The app folder: the built exe + your videos, clips, presets and settings (never committed)
+ShortsBot Studio/
+
 # Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 
-# Standalone build output (build.ps1)
-build/
-dist/
-
-# Media and archives (never commit videos)
+# Safety net: never commit media, archives or local settings anywhere
 *.mp4
 *.mov
 *.mkv
@@ -18,21 +17,5 @@ dist/
 *.zip
 *.srt
 *.part
-
-# User data and working folders (created automatically on first run)
-library/
-output/
-input/
-data/
-logs/
-automation/workspace/
-loops/*
-!loops/.gitkeep
-banners/*
-!banners/.gitkeep
-presets/*
-!presets/.gitkeep
-
-# Local settings (automation/config.json contains your API key)
-studio/config.json
-automation/config.json
+*.db
+config.json

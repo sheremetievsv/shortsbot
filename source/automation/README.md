@@ -3,25 +3,25 @@
 A headless server with no UI. It takes a video (path, link or uploaded file), cuts vertical 1080×1920 clips with
 the same engine as Studio, notifies you with a webhook, serves the files and ZIP archives, and cleans up after itself.
 
-- Its own working folder: `automation/workspace/` (input, output, data, logs). Studio never touches it.
+- Its own working folder: `ShortsBot Studio\automation\` (input, output, data, logs). Studio never touches it.
 - Shared with Studio: `loops/`, `banners/`, `presets/`. Build a preset in Studio → use it by name (`"preset": "name"`).
-- Settings: `automation/config.json`, created from `config.example.json` on the first run.
+- Settings: `ShortsBot Studio\automation\config.json`, created from `source\automation\config.example.json` on the first run.
 
 ## 1. Start
 
-Install everything first with `install.bat` in the project root (see the main README).
+Install everything first with `source\install.bat` (see the main README). Commands below run from the project root.
 
 ```powershell
-python automation/main.py key
+python source/automation/main.py key
 ```
 Shows the API key (generated automatically on the first run). New key: `key --new`.
 
 ```powershell
-python automation/main.py serve
+python source/automation/main.py serve
 ```
-or double-click `Automation.bat`. The server listens on `http://127.0.0.1:8787`.
+or double-click `source\Automation.bat`. The server listens on `http://127.0.0.1:8787`.
 
-Check the setup: `python automation/main.py check`.
+Check the setup: `python source/automation/main.py check`.
 
 Every request except `/health` needs the header **`X-API-Key: <key>`** (or `Authorization: Bearer <key>`).
 
@@ -38,7 +38,7 @@ arguments `automation\main.py serve`, start in: the project folder.
 | `GET /jobs?status=failed&limit=50` | list jobs |
 | `POST /jobs/{id}/retry` · `/cancel` | retry / cancel |
 | `POST /upload?filename=x.mp4&dest=cut` | upload a file (binary body) and queue it (`dest=short` for a ready clip). Extra params: `webhook_url`, `meta` (JSON) |
-| `POST /scan` | queue files from `workspace/input/cut` and `input/short` (also done automatically every 30 s) |
+| `POST /scan` | queue files from `automation\input\cut` and `input\short` in the app folder (also done automatically every 30 s) |
 | `GET /clips?status=ready&platform=tiktok` | clips (with `platform` — not yet published there) |
 | `POST /clips/next` `{"platform":"tiktok"}` | take the next clip to publish (atomic; `{"empty":true}` if none) |
 | `POST /clips/{id}/published` `{"platform":"tiktok","url":"…"}` | mark as published |
@@ -91,7 +91,7 @@ an HMAC-SHA256 of the body. The simplest protection without checking signatures 
 ## 3. n8n
 
 **n8n on the same computer:** use `http://127.0.0.1:8787`.
-**n8n in Docker:** in `automation/config.json` set `"host": "0.0.0.0"` and
+**n8n in Docker:** in `ShortsBot Studio\automation\config.json` set `"host": "0.0.0.0"` and
 `"public_base_url": "http://host.docker.internal:8787"`; in n8n use `http://host.docker.internal:8787`.
 
 In n8n create Credentials → **Header Auth** once: Name `X-API-Key`, Value = your key. Use it in every HTTP Request node.
@@ -110,7 +110,7 @@ In n8n create Credentials → **Header Auth** once: Name `X-API-Key`, Value = yo
 
 **Via Execute Command** (n8n on this computer, no server needed):
 ```powershell
-python automation/main.py run "C:\videos\stream.mp4" --preset "my preset" --mode cut --segment 45
+python source/automation/main.py run "C:\videos\stream.mp4" --preset "my preset" --mode cut --segment 45
 ```
 The JSON with clips is printed to stdout.
 
@@ -124,7 +124,7 @@ winget install Cloudflare.cloudflared
 ```powershell
 cloudflared tunnel --url http://127.0.0.1:8787
 ```
-It prints an address like `https://xxxx.trycloudflare.com`. Put it in `automation/config.json` →
+It prints an address like `https://xxxx.trycloudflare.com`. Put it in `ShortsBot Studio\automation\config.json` →
 `"server": {"public_base_url": "https://xxxx.trycloudflare.com"}` and restart the server (so `file_url` points
 outside). For a permanent address create a named tunnel in Cloudflare (free, needs your own domain).
 The API key is mandatory — without it the server answers nothing.
@@ -143,7 +143,7 @@ body type Raw, body = file data from the previous module.
 
 ## 5. Auto-cleanup and disk space
 
-Every hour (`retention.check_every_minutes`) the server deletes old files by the rules in `automation/config.json`:
+Every hour (`retention.check_every_minutes`) the server deletes old files by the rules in `ShortsBot Studio\automation\config.json`:
 
 | `retention.*` key | Default | What is deleted |
 |---|---|---|
@@ -164,21 +164,21 @@ On-demand cleanup: `POST /cleanup`
 `clips`: `"all" | "published" | "ready" | ["id", …]`. The response says how much was deleted (`freed_bytes`).
 
 ## 6. CLI
-JSON to stdout, logs to stderr and `workspace/logs/automation.log`.
+JSON to stdout, logs to stderr and `ShortsBot Studio\automation\logs\automation.log`.
 ```powershell
-python automation/main.py run "C:\videos\moment.mp4" --mode short --layout vertical --banner off --meta "{\"title\":\"...\"}"
+python source/automation/main.py run "C:\videos\moment.mp4" --mode short --layout vertical --banner off --meta "{\"title\":\"...\"}"
 ```
 ```powershell
-python automation/main.py run "C:\videos\stream.mp4" --layout facecam --cam 0,0.07,0.22,0.24 --subtitles on --sub-lang en
+python source/automation/main.py run "C:\videos\stream.mp4" --layout facecam --cam 0,0.07,0.22,0.24 --subtitles on --sub-lang en
 ```
 ```powershell
-python automation/main.py next --platform tiktok
+python source/automation/main.py next --platform tiktok
 ```
 ```powershell
-python automation/main.py archive --status ready --out "D:\export\clips.zip"
+python source/automation/main.py archive --status ready --out "D:\export\clips.zip"
 ```
 ```powershell
-python automation/main.py cleanup --clips published --older-than 3 --cache
+python source/automation/main.py cleanup --clips published --older-than 3 --cache
 ```
 `--set key=value` (before the command) overrides any setting for one run,
-e.g. `python automation/main.py --set cut.segment_seconds=30 scan --process`.
+e.g. `python source/automation/main.py --set cut.segment_seconds=30 scan --process`.

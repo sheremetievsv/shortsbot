@@ -1,7 +1,7 @@
 ﻿#!/usr/bin/env python3
 """
 ShortsBot Automation - headless editing module for n8n / Make.
-Commands print JSON to stdout (handy for "Execute Command"), logs go to stderr and automation/workspace/logs.
+Commands print JSON to stdout (handy for "Execute Command"), logs go to stderr and "ShortsBot Studio/automation/logs".
 
   python automation/main.py serve                      # HTTP API + queue + auto-scan + auto-cleanup
   python automation/main.py run video.mp4 --mode cut   # process now, print JSON
@@ -26,11 +26,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
 from shortsbot import pipeline, storage  # noqa: E402
-from shortsbot.config import (deep_merge, dotted_to_dict, load_config, locate_tools,  # noqa: E402
-                              resolve, save_config)
+from shortsbot.config import (ROOT, deep_merge, dotted_to_dict, load_config,  # noqa: E402
+                              locate_tools, resolve, save_config)
 from shortsbot.db import DB  # noqa: E402
 
-CONFIG_PATH = HERE / "config.json"
+CONFIG_PATH = ROOT / "automation" / "config.json"  # "ShortsBot Studio/automation/" (with its input/output/data/logs)
 
 
 def out(obj):
@@ -61,6 +61,7 @@ def ensure_api_key(path, force=False):
     example = HERE / "config.example.json"
     if not path.exists() and example.exists():
         import shutil
+        path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(example, path)
     cfg = load_config(path)
     if force or not cfg["server"].get("api_key"):
@@ -124,7 +125,7 @@ def main():
     z.add_argument("--ids", help="comma-separated clip ids")
     z.add_argument("--job", help="all clips of a job")
     z.add_argument("--status", help="all clips with a status (ready/published)")
-    z.add_argument("--out", help="where to save the .zip (default: workspace/data/archives)")
+    z.add_argument("--out", help="where to save the .zip (default: automation/data/archives in the app folder)")
     z.add_argument("--no-srt", action="store_true")
 
     cl = sp.add_parser("cleanup", help="cleanup")

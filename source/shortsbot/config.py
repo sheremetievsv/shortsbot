@@ -4,10 +4,13 @@ import json
 import sys
 from pathlib import Path
 
-# Standalone build (PyInstaller): data folders live next to the .exe, bundled files in sys._MEIPASS.
+# ROOT = the "ShortsBot Studio" app folder: your videos, clips, presets and settings live here.
+#   standalone build: the folder with ShortsBot Studio.exe
+#   from source:      <repo>/ShortsBot Studio (next to the source/ folder), so both share the same data
 FROZEN = bool(getattr(sys, "frozen", False))
-ROOT = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent.parent
-BUNDLE = Path(getattr(sys, "_MEIPASS", ROOT))
+SOURCE = Path(__file__).resolve().parent.parent  # .../source
+ROOT = Path(sys.executable).resolve().parent if FROZEN else SOURCE.parent / "ShortsBot Studio"
+BUNDLE = Path(getattr(sys, "_MEIPASS", SOURCE))
 CONFIG_PATH = ROOT / "config.json"
 
 DEFAULTS = {

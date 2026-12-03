@@ -2,15 +2,20 @@
 
 Two separate programs on one shared engine (Python + FFmpeg). Everything runs locally and for free.
 
+```
+ShortsBot Studio\     the app: ShortsBot Studio.exe + your videos, clips, presets and settings (not in git)
+source\               the code (this repository): engine, desktop app, automation module, build script
+```
+
 | | **ShortsBot Studio** | **ShortsBot Automation** |
 |---|---|---|
 | For | editing by hand in a desktop window | n8n / Make pipelines with no human in the loop |
-| Start | “ShortsBot Studio” desktop shortcut or `Studio.bat` | `Automation.bat` or `python automation/main.py serve` |
+| Start | `ShortsBot Studio.exe` (or its desktop shortcut) | `source\Automation.bat` or `python source/automation/main.py serve` |
 | Interface | desktop window (WebView2) | HTTP API + CLI |
-| Settings | `studio/config.json` (changed from the window) | `automation/config.json` |
-| Files | `library/`, `output/`, `data/` | `automation/workspace/…` |
-| Shared | `loops/`, `banners/`, `presets/` — a preset saved in Studio can be used by name from n8n | |
-| Docs | this file | [automation/README.md](automation/README.md) |
+| Settings | `ShortsBot Studio\config.json` (changed from the window) | `ShortsBot Studio\automation\config.json` |
+| Files | `ShortsBot Studio\library`, `output`, `data` | `ShortsBot Studio\automation\…` |
+| Shared | `ShortsBot Studio\loops`, `banners`, `presets` — a preset saved in Studio can be used by name from n8n | |
+| Docs | this file | [source/automation/README.md](source/automation/README.md) |
 
 The two apps don't interfere and can run at the same time: each has its own queue, clips and cleanup.
 
@@ -37,11 +42,13 @@ Your clips and settings are saved inside that folder. Windows 10/11 64-bit. If S
 unknown app, click **More info → Run anyway** (the exe isn't code-signed).
 
 ### Build the exe yourself
-On a PC with Python and FFmpeg (run `install.bat` first):
+On a PC with Python and FFmpeg (run `source\install.bat` first):
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1
+powershell -ExecutionPolicy Bypass -File source\build.ps1
 ```
-Result: `dist\ShortsBot Studio\` and `dist\ShortsBot-Studio-win64.zip`.
+It puts `ShortsBot Studio.exe` into the `ShortsBot Studio\` folder next to `source\` (your videos and clips there
+are kept). Temporary build files go to `%LOCALAPPDATA%\ShortsBot\build`. Add `-Zip` to also get a clean
+`ShortsBot-Studio-win64.zip` to share (program only, no personal files).
 
 ## Installation from source (any Windows 10/11 PC)
 
@@ -49,7 +56,7 @@ Result: `dist\ShortsBot Studio\` and `dist\ShortsBot-Studio-win64.zip`.
    ```powershell
    git clone <this repository URL>
    ```
-2. Double-click **`install.bat`**. It installs whatever is missing:
+2. Double-click **`source\install.bat`**. It installs whatever is missing:
    - Python 3.12 and FFmpeg (via `winget`, built into Windows 10/11),
    - Python packages from `requirements.txt` (pywebview, yt-dlp, faster-whisper),
    - a “ShortsBot Studio” shortcut on the desktop and in the Start menu.
@@ -60,14 +67,15 @@ Studio's window uses Microsoft Edge WebView2, which comes with Windows 11 and up
 
 Manual install instead of `install.bat`: Python 3.10+ (tick “Add python.exe to PATH”), FFmpeg in PATH, then
 ```powershell
-python -m pip install -r requirements.txt
+python -m pip install -r source/requirements.txt
 ```
 ```powershell
-python studio/main.py --shortcut
+python source/studio/main.py --shortcut
 ```
 
 Subtitles download a speech model (~250–500 MB) the first time they are used. Video files are not part of
-the repository: put your loop videos in `loops/` and banners in `banners/` (or add them from the app).
+the repository: put your loop videos in `ShortsBot Studio\loops` and banners in `ShortsBot Studio\banners`
+(or add them from the app). Running from source uses the same `ShortsBot Studio\` folder as the exe.
 
 ---
 
@@ -123,27 +131,32 @@ Recycle Bin. Cache, ZIPs and logs are deleted right away. Loops, banners and pre
 ## ShortsBot Automation (n8n / Make)
 
 A separate headless module: HTTP API with an API key, queue, signed webhooks, scheduled auto-cleanup.
-Full guide with n8n and Make recipes: **[automation/README.md](automation/README.md)**.
+Full guide with n8n and Make recipes: **[source/automation/README.md](source/automation/README.md)**.
 
 ```powershell
-python automation/main.py key
+python source/automation/main.py key
 ```
 ```powershell
-python automation/main.py serve
+python source/automation/main.py serve
 ```
 
 ---
 
 ## Project layout
 ```
-shortsbot/        engine: FFmpeg editing, subtitles, SQLite queue, HTTP server, cleanup, ZIP
-studio/           desktop app (main.py, ui/, icon.ico)
-automation/       n8n / Make module (main.py, config.example.json, README.md)
-loops/ banners/   loop videos and banners (shared, not in git)
-presets/          settings presets (shared, not in git)
-install.bat       one-click installer (run from source)
-build.ps1         builds the standalone ShortsBot Studio.exe with FFmpeg included
-Studio.bat  Automation.bat
+ShortsBot Studio\          app folder (created by build.ps1 / on first run, not in git)
+  ShortsBot Studio.exe     the desktop app (+ _internal\, ffmpeg\)
+  loops\ banners\ presets\ your loop videos, banners and saved presets
+  library\ output\         source videos and finished clips
+  data\ logs\ config.json  app data
+  automation\              Automation module: config.json (API key), input\ output\ data\ logs\
+source\
+  shortsbot\               engine: FFmpeg editing, subtitles, SQLite queue, HTTP server, cleanup, ZIP
+  studio\                  desktop app (main.py, ui\, icon.ico)
+  automation\              n8n / Make module (main.py, config.example.json, README.md)
+  install.bat              installs Python, FFmpeg and packages (to run from source)
+  build.ps1                builds ShortsBot Studio.exe into the app folder
+  Studio.bat Automation.bat
 ```
 
 ## Editing settings (both apps)

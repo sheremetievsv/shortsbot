@@ -15,17 +15,15 @@ from pathlib import Path
 
 FROZEN = bool(getattr(sys, "frozen", False))  # standalone "ShortsBot Studio.exe" (PyInstaller)
 if FROZEN:
-    HERE = Path(sys._MEIPASS) / "studio"          # bundled ui/ and icon
-    ROOT = Path(sys.executable).resolve().parent  # user data lives next to the .exe
-    CONFIG_PATH = ROOT / "config.json"
+    HERE = Path(sys._MEIPASS) / "studio"  # bundled ui/ and icon
 else:
     HERE = Path(__file__).resolve().parent
-    ROOT = HERE.parent
-    CONFIG_PATH = HERE / "config.json"
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(HERE.parent))
 
 from shortsbot import __version__, server  # noqa: E402
-from shortsbot.config import load_config, locate_tools, resolve  # noqa: E402
+from shortsbot.config import ROOT, load_config, locate_tools, resolve  # noqa: E402
+
+CONFIG_PATH = ROOT / "config.json"  # app folder ("ShortsBot Studio"), shared by the exe and source runs
 
 ICON = HERE / "icon.ico"
 TITLE = "ShortsBot Studio"
