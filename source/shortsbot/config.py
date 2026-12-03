@@ -5,11 +5,17 @@ import sys
 from pathlib import Path
 
 # ROOT = the "ShortsBot Studio" app folder: your videos, clips, presets and settings live here.
-#   standalone build: the folder with ShortsBot Studio.exe
-#   from source:      <repo>/ShortsBot Studio (next to the source/ folder), so both share the same data
+#   portable build: ShortsBot Studio\app\shortsbot (+ runtime\ with Python) -> ROOT = ShortsBot Studio\
+#   from source:    <repo>\source\shortsbot -> ROOT = <repo>\ShortsBot Studio (same data as the built app)
 FROZEN = bool(getattr(sys, "frozen", False))
-SOURCE = Path(__file__).resolve().parent.parent  # .../source
-ROOT = Path(sys.executable).resolve().parent if FROZEN else SOURCE.parent / "ShortsBot Studio"
+SOURCE = Path(__file__).resolve().parent.parent  # ...\source  or  ...\ShortsBot Studio\app
+PORTABLE = (SOURCE.parent / "runtime" / "pythonw.exe").is_file()
+if FROZEN:
+    ROOT = Path(sys.executable).resolve().parent
+elif PORTABLE:
+    ROOT = SOURCE.parent
+else:
+    ROOT = SOURCE.parent / "ShortsBot Studio"
 BUNDLE = Path(getattr(sys, "_MEIPASS", SOURCE))
 CONFIG_PATH = ROOT / "config.json"
 

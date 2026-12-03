@@ -3,14 +3,14 @@
 Two separate programs on one shared engine (Python + FFmpeg). Everything runs locally and for free.
 
 ```
-ShortsBot Studio\     the app: ShortsBot Studio.exe + your videos, clips, presets and settings (not in git)
+ShortsBot Studio\     the app (portable, with its own Python) + your videos, clips, presets and settings (not in git)
 source\               the code (this repository): engine, desktop app, automation module, build script
 ```
 
 | | **ShortsBot Studio** | **ShortsBot Automation** |
 |---|---|---|
 | For | editing by hand in a desktop window | n8n / Make pipelines with no human in the loop |
-| Start | `ShortsBot Studio.exe` (or its desktop shortcut) | `source\Automation.bat` or `python source/automation/main.py serve` |
+| Start | `Start ShortsBot Studio` (or the desktop shortcut it creates) | `source\Automation.bat` or `python source/automation/main.py serve` |
 | Interface | desktop window (WebView2) | HTTP API + CLI |
 | Settings | `ShortsBot Studio\config.json` (changed from the window) | `ShortsBot Studio\automation\config.json` |
 | Files | `ShortsBot Studio\library`, `output`, `data` | `ShortsBot Studio\automation\…` |
@@ -36,18 +36,22 @@ The two apps don't interfere and can run at the same time: each has its own queu
 1. Go to **[Releases](https://github.com/sheremetievsv/shortsbot/releases/latest)** and download
    `ShortsBot-Studio-win64.zip`.
 2. Unzip it anywhere (e.g. Documents) — keep the whole folder together.
-3. Double-click **`ShortsBot Studio.exe`**. Python, FFmpeg and all libraries are included.
+3. Double-click **`Start ShortsBot Studio`**. Python, FFmpeg and all libraries are included.
+   The first start also adds a **ShortsBot Studio** shortcut to the desktop and Start menu.
+   If Windows asks *“Do you want to run this file?”*, click **Run**.
 
-Your clips and settings are saved inside that folder. Windows 10/11 64-bit. If SmartScreen warns about an
-unknown app, click **More info → Run anyway** (the exe isn't code-signed).
+Your clips and settings are saved inside that folder. Windows 10/11 64-bit.
 
-### Build the exe yourself
+Why a launcher and not an .exe: Windows 11 **Smart App Control** blocks unsigned .exe files that few people have
+downloaded. The app runs on the official, signed Python from python.org (included), which Windows allows.
+
+### Build the app yourself
 On a PC with Python and FFmpeg (run `source\install.bat` first):
 ```powershell
 powershell -ExecutionPolicy Bypass -File source\build.ps1
 ```
-It puts `ShortsBot Studio.exe` into the `ShortsBot Studio\` folder next to `source\` (your videos and clips there
-are kept). Temporary build files go to `%LOCALAPPDATA%\ShortsBot\build`. Add `-Zip` to also get a clean
+It puts the portable app (`runtime\`, `app\`, `ffmpeg\`, `Start ShortsBot Studio.cmd`) into the
+`ShortsBot Studio\` folder next to `source\` (your videos and clips there are kept). Temporary build files go to `%LOCALAPPDATA%\ShortsBot\build`. Add `-Zip` to also get a clean
 `ShortsBot-Studio-win64.zip` to share (program only, no personal files).
 
 ## Installation from source (any Windows 10/11 PC)
@@ -75,7 +79,7 @@ python source/studio/main.py --shortcut
 
 Subtitles download a speech model (~250–500 MB) the first time they are used. Video files are not part of
 the repository: put your loop videos in `ShortsBot Studio\loops` and banners in `ShortsBot Studio\banners`
-(or add them from the app). Running from source uses the same `ShortsBot Studio\` folder as the exe.
+(or add them from the app). Running from source uses the same `ShortsBot Studio\` folder as the portable app.
 
 ---
 
@@ -145,7 +149,7 @@ python source/automation/main.py serve
 ## Project layout
 ```
 ShortsBot Studio\          app folder (created by build.ps1 / on first run, not in git)
-  ShortsBot Studio.exe     the desktop app (+ _internal\, ffmpeg\)
+  Start ShortsBot Studio.cmd  starts the app (runtime\ = signed Python, app\ = code, ffmpeg\)
   loops\ banners\ presets\ your loop videos, banners and saved presets
   library\ output\         source videos and finished clips
   data\ logs\ config.json  app data
@@ -155,7 +159,7 @@ source\
   studio\                  desktop app (main.py, ui\, icon.ico)
   automation\              n8n / Make module (main.py, config.example.json, README.md)
   install.bat              installs Python, FFmpeg and packages (to run from source)
-  build.ps1                builds ShortsBot Studio.exe into the app folder
+  build.ps1                builds the portable app into the app folder (-Zip for a shareable ZIP)
   Studio.bat Automation.bat
 ```
 

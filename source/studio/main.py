@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""ShortsBot Studio — настольное приложение для нарезки клипов (окно WebView2 через pywebview).
+r"""ShortsBot Studio - desktop app for cutting vertical clips (WebView2 window via pywebview).
 
-Запуск:  pythonw studio/main.py     (или ярлык «ShortsBot Studio» на рабочем столе / Studio.bat)
-Ярлык:   python studio/main.py --shortcut
+Portable app:  "Start ShortsBot Studio.cmd"  (runtime\pythonw.exe app\studio\main.py)
+From source:   pythonw source/studio/main.py   (or source\Studio.bat)
+Shortcut:      main.py --shortcut      Self-check: main.py --selftest [video]
 """
 import ctypes
 import logging
@@ -13,17 +14,13 @@ import sys
 import threading
 from pathlib import Path
 
-FROZEN = bool(getattr(sys, "frozen", False))  # standalone "ShortsBot Studio.exe" (PyInstaller)
-if FROZEN:
-    HERE = Path(sys._MEIPASS) / "studio"  # bundled ui/ and icon
-else:
-    HERE = Path(__file__).resolve().parent
-    sys.path.insert(0, str(HERE.parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
 
 from shortsbot import __version__, server  # noqa: E402
-from shortsbot.config import ROOT, load_config, locate_tools, resolve  # noqa: E402
+from shortsbot.config import PORTABLE, ROOT, load_config, locate_tools, resolve  # noqa: E402
 
-CONFIG_PATH = ROOT / "config.json"  # app folder ("ShortsBot Studio"), shared by the exe and source runs
+CONFIG_PATH = ROOT / "config.json"  # app folder ("ShortsBot Studio"), shared by the portable app and source runs
 
 ICON = HERE / "icon.ico"
 TITLE = "ShortsBot Studio"
@@ -39,7 +36,7 @@ def message_box(text, title=TITLE):
 
 
 def check_requirements(cfg):
-    """Понятное сообщение вместо молчаливого падения, если чего-то не хватает."""
+    """A clear message instead of a silent crash when something is missing."""
     problems = []
     if sys.version_info < (3, 10):
         problems.append(f"Python 3.10 or newer is required (found {sys.version.split()[0]}).")
@@ -50,17 +47,28 @@ def check_requirements(cfg):
     missing = locate_tools(cfg)
     if missing:
         problems.append("FFmpeg was not found (" + ", ".join(missing) + ").")
-    if problems and FROZEN:
-        message_box("ShortsBot Studio can't start:\n\n- " + "\n- ".join(problems)
-                    + "\n\nThe 'ffmpeg' folder next to ShortsBot Studio.exe is missing or damaged. "
-                    "Extract the downloaded ZIP again (the whole folder, not just the .exe).")
-        return False
-    if problems:
-        message_box("ShortsBot Studio can't start:\n\n- " + "\n- ".join(problems)
-                    + "\n\nRun install.bat in the ShortsBot folder to install everything automatically,"
-                    " then open Studio again.")
-        return False
-    return True
+    if not problems:
+        return True
+    fix = ("The ShortsBot Studio folder is incomplete. Extract the downloaded ZIP again "
+           "(the whole folder) and start it with 'Start ShortsBot Studio'." if PORTABLE else
+           "Run source\\install.bat to install everything automatically, then open Studio again.")
+    message_box("ShortsBot Studio can't start:\n\n- " + "\n- ".join(problems) + "\n\n" + fix)
+    return False
+
+
+def unblock_bundle():
+    """Files unzipped with Explorer from a downloaded ZIP carry the "downloaded from the internet" mark
+    (Zone.Identifier stream). .NET Framework refuses to load such DLLs, which breaks the window
+    ("Failed to resolve Python.Runtime.Loader.Initialize"). Remove the mark from our own files."""
+    if not PORTABLE or os.name != "nt":
+        return
+    for base in (ROOT / "runtime", ROOT / "app", ROOT / "ffmpeg"):
+        for dirpath, _dirs, files in os.walk(base):
+            for name in files:
+                try:
+                    os.remove(os.path.join(dirpath, name) + ":Zone.Identifier")
+                except OSError:
+                    pass  # no mark (normal) or read-only folder
 
 
 def setup_logging(cfg):
@@ -124,30 +132,45 @@ def apply_icon():
 
 
 def create_shortcut():
-    """Ярлык на рабочем столе и в меню Пуск."""
-    if FROZEN:
-        target, args, icon = Path(sys.executable), "", Path(sys.executable)
-    else:
-        target = Path(sys.executable).with_name("pythonw.exe")
-        if not target.exists():
-            target = Path(sys.executable)
-        args, icon = f'"{HERE / "main.py"}"', ICON
+    """Desktop + Start menu shortcut: signed pythonw.exe running this script, with the ShortsBot icon."""
+    target = Path(sys.executable).with_name("pythonw.exe")
+    if not target.exists():
+        target = Path(sys.executable)
+    q = lambda p: str(p).replace("'", "''")  # noqa: E731  PowerShell single-quote escaping
+    args = f'-E -s "{HERE / "main.py"}"'
     ps = f"""
 $ws = New-Object -ComObject WScript.Shell
 foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {{
   $s = $ws.CreateShortcut((Join-Path $dir '{TITLE}.lnk'))
-  $s.TargetPath = '{target}'
-  $s.Arguments = '{args}'
-  $s.WorkingDirectory = '{ROOT}'
-  $s.IconLocation = '{icon},0'
+  $s.TargetPath = '{q(target)}'
+  $s.Arguments = '{q(args)}'
+  $s.WorkingDirectory = '{q(ROOT)}'
+  $s.IconLocation = '{q(ICON)},0'
   $s.Description = 'ShortsBot Studio - vertical clip maker'
   $s.Save()
   Write-Output (Join-Path $dir '{TITLE}.lnk')
 }}
 """
     r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     print(r.stdout.strip() or r.stderr.strip())
+    return r.returncode == 0
+
+
+def ensure_shortcut():
+    """Portable app: create the shortcuts on first start, and again if the folder was moved."""
+    if not PORTABLE or os.name != "nt":
+        return
+    flag = resolve("data") / "shortcut.txt"
+    here = str(HERE)
+    try:
+        if flag.read_text(encoding="utf-8") == here:
+            return
+    except OSError:
+        pass
+    if create_shortcut():
+        flag.parent.mkdir(parents=True, exist_ok=True)
+        flag.write_text(here, encoding="utf-8")
 
 
 # ---------------------------------------------------------------- API для JS (window.pywebview.api)
@@ -216,7 +239,7 @@ def selftest(args):
     import importlib
     import json
     cfg = load_config(CONFIG_PATH)
-    res = {"frozen": FROZEN, "root": str(ROOT), "missing_tools": locate_tools(cfg)}
+    res = {"portable": PORTABLE, "python": sys.executable, "root": str(ROOT), "missing_tools": locate_tools(cfg)}
     for tool in ("ffmpeg", "ffprobe"):
         try:
             res[tool] = subprocess.run([cfg["ffmpeg"][tool], "-version"], capture_output=True, text=True,
@@ -248,8 +271,9 @@ def selftest(args):
 
 
 def main():
+    unblock_bundle()  # before anything loads .NET (pywebview)
     if "--shortcut" in sys.argv:
-        return create_shortcut()
+        return 0 if create_shortcut() else 1
     if "--selftest" in sys.argv:
         return selftest(sys.argv[sys.argv.index("--selftest") + 1:])
     if not single_instance():
@@ -262,6 +286,7 @@ def main():
     cfg["server"].update(host="127.0.0.1", api_key=key, public_base_url="")
     cfg["queue"]["auto_scan_seconds"] = 0
     setup_logging(cfg)
+    threading.Thread(target=ensure_shortcut, daemon=True).start()
     app = server.app_spec("studio", CONFIG_PATH, ui_file=HERE / "ui" / "index.html", local=True,
                           auto_scan=False, retention=False)
     httpd, stop, url = server.start(cfg, app, port=0)  # свободный порт, не мешает Automation (8787)
@@ -278,6 +303,16 @@ def main():
     try:
         webview.start(gui="edgechromium", private_mode=False, storage_path=str(storage_dir),
                       debug="--debug" in sys.argv)
+    except Exception as e:  # noqa: BLE001
+        logging.exception("window failed to start")
+        hint = ("Windows blocked the app's files because they came from the internet.\n\n"
+                "Fix: right-click the downloaded ZIP > Properties > tick 'Unblock' > OK, "
+                "then extract it again (to a normal folder such as Documents)."
+                if "Python.Runtime" in str(e) or "clr" in str(e).lower() else
+                "Make sure Microsoft Edge WebView2 Runtime is installed:\n"
+                "https://developer.microsoft.com/microsoft-edge/webview2/")
+        message_box(f"ShortsBot Studio couldn't open its window.\n\n{hint}\n\nDetails: {e}")
+        return 1
     finally:
         stop.set()
         httpd.shutdown()
