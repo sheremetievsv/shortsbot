@@ -1,0 +1,1148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShortsBot Studio</title>
+<style>
+:root{
+  --bg:#0e1016;--panel:#161922;--panel2:#1d212c;--line:#2a2f3c;--text:#e9ebf1;--muted:#8d95a6;
+  --acc:#7c5cff;--acc-b:#ff4d8d;--acc2:#2ed3c6;--ok:#3ecf74;--warn:#f5b041;--err:#ff5d6c;--r:14px;
+  --grad:linear-gradient(135deg,#6b55ff,#ff4d8d);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+body{display:flex;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2c3140;border-radius:6px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
+/* --- sidebar */
+aside{width:226px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;gap:6px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;padding:2px 8px 16px}
+.logo img{width:34px;height:34px}
+.logo small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.nav{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--muted);font-size:14px;text-align:left;position:relative}
+.nav .ic{width:22px;text-align:center;font-size:17px}
+.nav:hover{background:var(--panel2);color:var(--text)}
+.nav.on{background:linear-gradient(90deg,#7c5cff2e,#7c5cff08);color:var(--text)}
+.nav.on:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--grad)}
+.nav kbd{margin-left:auto;font:11px "Segoe UI";color:#5d6577}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--grad);color:#fff;font-size:11px;text-align:center;margin-left:auto}
+.side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.mini{font-size:12px;color:var(--muted)}
+.minibar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}.minibar i{display:block;height:100%;background:var(--grad)}
+.spacer{flex:1}
+.status{color:var(--muted);font-size:12px}
+.status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+main{flex:1;min-width:0;overflow:auto;padding:18px 20px 90px}
+.pagehead{display:flex;align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap}
+.pagehead h1{font-size:21px;margin:0;font-weight:650}
+.pagehead .sub{color:var(--muted);font-size:13px}
+.view{display:none;max-width:1760px;margin:0 auto}.view.on{display:block}
+.grid3{display:grid;grid-template-columns:minmax(330px,1.1fr) minmax(280px,.85fr) minmax(440px,1.25fr);gap:16px;align-items:start}
+@media (max-width:1560px){
+  .grid3{grid-template-columns:minmax(320px,.9fr) minmax(440px,1.1fr);grid-template-areas:"vid set" "sel set"}
+  .grid3>.card:nth-child(1){grid-area:vid}.grid3>.card:nth-child(2){grid-area:sel}.grid3>.col3{grid-area:set}
+  .list{max-height:42vh}.sel-list{max-height:46vh}
+}
+@media (max-width:980px){.grid3{grid-template-columns:1fr;grid-template-areas:"vid" "sel" "set"}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card h2{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+.card h2 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>input[type=text],.row>input:not([type]){flex:1;min-width:120px}
+input[type=text],input[type=number],input:not([type]),select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none}
+input:focus,select:focus{border-color:var(--acc2)}
+input[type=number]{width:90px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#3b4250}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.pri:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text)}
+.big{width:100%;padding:12px;font-size:15px;margin-top:12px}
+.drop{border:2px dashed #3a4150;border-radius:var(--r);padding:18px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
+.drop.over{border-color:var(--acc2);background:#25d0c412;color:var(--text)}
+.drop b{color:var(--text)}
+.muted{color:var(--muted)}.small{font-size:12px}
+.sep{height:1px;background:var(--line);margin:12px 0}
+.list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 430px);min-height:160px;overflow:auto;padding-right:2px}
+.vid{display:flex;gap:10px;align-items:center;padding:6px;border:1px solid transparent;border-radius:10px;cursor:pointer;background:var(--panel2)}
+.vid:hover{border-color:#3b4250}
+.vid.sel{border-color:var(--acc);background:#ff3b5c14}
+.thumb{width:84px;height:48px;border-radius:6px;background:#000 center/cover no-repeat;flex:none;position:relative}
+.thumb span{position:absolute;right:3px;bottom:3px;background:#000b;font-size:10px;padding:0 4px;border-radius:4px}
+.vid .meta{flex:1;min-width:0}
+.vid .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk{width:20px;height:20px;border-radius:6px;border:2px solid #4a5263;flex:none;display:grid;place-items:center;font-size:12px}
+.vid.sel .chk{background:var(--acc);border-color:var(--acc)}
+.vid.sel .chk:after{content:"✓";color:#fff}
+.pbar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ff7a59);width:0;transition:width .4s}
+.dl{padding:8px;background:var(--panel2);border-radius:8px;margin-top:6px}
+.selitem{background:var(--panel2);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.selitem .top{display:flex;gap:8px;align-items:center}
+.selitem .top .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.selitem select,.selitem input{padding:5px 7px;font-size:12px}
+.sel-list{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 330px);overflow:auto}
+.empty{color:var(--muted);text-align:center;padding:24px 8px;border:1px dashed var(--line);border-radius:10px}
+details.sec{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#1a1d24}
+details.sec>summary{cursor:pointer;padding:10px 12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary:before{content:"▸";color:var(--muted);transition:.15s}
+details.sec[open]>summary:before{transform:rotate(90deg)}
+details.sec>summary .hint{margin-left:auto;font-weight:400;font-size:12px;color:var(--muted)}
+.sec .body{padding:2px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.f{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center}
+.f>label{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{background:none;border:0;padding:6px 12px;border-radius:7px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--acc);color:#fff}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:2px 10px;cursor:pointer;font-size:12px}
+.chip:hover{border-color:var(--acc2)}
+.sw{position:relative;width:40px;height:22px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#3a4150;border-radius:11px;cursor:pointer;transition:.15s}
+.sw span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--acc)}
+.sw input:checked+span:before{transform:translateX(18px)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.layout-wrap{display:flex;gap:14px;align-items:flex-start}
+.phone{width:92px;height:164px;border:2px solid #4a5263;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;flex:none;position:relative;background:#000}
+.phone .a{background:linear-gradient(135deg,#ff3b5c,#ff9459);display:grid;place-items:center;font-size:10px;color:#fff}
+.phone .b{background:repeating-linear-gradient(45deg,#25d0c4,#25d0c4 6px,#1aa59b 6px,#1aa59b 12px);display:grid;place-items:center;font-size:10px;color:#032}
+.phone .bn{position:absolute;left:10%;right:10%;top:42%;height:16%;background:#ffd34dcc;border-radius:4px;display:grid;place-items:center;font-size:9px;color:#000;font-weight:700}
+.phone .bn.full{inset:0;height:auto;border-radius:0;top:0}
+.ranges{display:grid;grid-template-columns:1fr 78px 78px;gap:6px 8px;align-items:center}
+.ranges input{width:100%;padding:5px 6px;font-size:12px}
+.ranges .h{font-size:11px;color:var(--muted)}
+.presetbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.presetbar select{flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:500;font-size:12px}
+.st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px}
+.st.queued{background:#8b93a322;color:#c3c8d2}.st.processing{background:#f5b04122;color:var(--warn)}
+.st.done{background:#3ecf7422;color:var(--ok)}.st.failed{background:#ff5d5d22;color:var(--err)}.st.canceled{background:#8b93a322;color:var(--muted)}
+.clips{user-select:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.clip{background:var(--panel2);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.clip .poster{aspect-ratio:9/16;background:#000 center/cover no-repeat;cursor:pointer;position:relative}
+.clip .poster:after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;opacity:0;transition:.15s;background:#0006}
+.clip .poster:hover:after{opacity:1}
+.clip .info{padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px}
+.clip .acts{display:flex;gap:4px;flex-wrap:wrap}
+.pub{font-size:11px;padding:1px 6px;border-radius:8px;background:#3ecf7422;color:var(--ok)}
+.modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:20}
+.modal.on{display:grid}
+.modal video{max-height:88vh;max-width:92vw;border-radius:10px;background:#000}
+.modal .x{position:absolute;top:14px;right:20px;font-size:26px;cursor:pointer;color:#fff;background:none;border:0}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:30}
+.toast{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--acc2);padding:10px 14px;border-radius:8px;max-width:380px;box-shadow:0 6px 20px #0008}
+.toast.err{border-left-color:var(--err)}.toast.ok{border-left-color:var(--ok)}
+.jobsgrid{display:grid;grid-template-columns:1fr;gap:16px}
+.hide{display:none!important}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.gtile{position:relative;border:2px solid transparent;border-radius:9px;overflow:hidden;background:#000;cursor:pointer}
+.gtile .gimg{aspect-ratio:16/10;background:#000 center/cover no-repeat}
+.gtile .gname{font-size:11px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel2)}
+.gtile.on{border-color:var(--acc)}
+.gtile.on:after{content:"✓";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px}
+.gtile .gplay{position:absolute;top:4px;right:4px;background:#000a;border:0;color:#fff;border-radius:6px;padding:1px 6px;cursor:pointer;font-size:11px}
+.phone .c{background:linear-gradient(135deg,#8e5cff,#c86bff);display:grid;place-items:center;font-size:10px;color:#fff}
+.phone .g{background:linear-gradient(135deg,#2f80ed,#25d0c4);display:grid;place-items:center;font-size:10px;color:#fff}
+.phone .sb{position:absolute;left:8%;right:8%;height:9px;background:#fff;border-radius:2px;box-shadow:0 0 0 2px #000;transform:translateY(-50%)}
+.phone .sb i{display:block;width:30%;height:100%;background:#ffe600}
+.marker{position:relative;display:inline-block;user-select:none;cursor:crosshair;max-width:min(1100px,90vw)}
+.marker img{display:block;max-width:100%;max-height:62vh}
+.marker .rect{position:absolute;border:3px solid;pointer-events:none}
+.marker .rect.cam{border-color:#c86bff;background:#c86bff22}
+.marker .rect.game{border-color:#25d0c4;background:#25d0c422}
+.marker .rect span{position:absolute;left:0;top:-22px;font-size:12px;padding:1px 6px;border-radius:4px;color:#000;font-weight:700}
+.marker .rect.cam span{background:#c86bff}.marker .rect.game span{background:#25d0c4}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:95vw;max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.tag{font-size:11px;padding:1px 6px;border-radius:8px;background:#c86bff33;color:#d9b3ff}
+input[type=color]{width:42px;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);padding:2px}
+.est{font-size:11px;color:var(--acc2)}
+.btn.pri{background:var(--grad);border:0}
+.btn.danger{background:#ff5d6c1f;border-color:#ff5d6c55;color:#ffb3ba}
+.btn.danger:hover{background:#ff5d6c33}
+.card h2 .n{background:var(--grad)}
+/* --- clips */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{min-width:220px}
+.clip{position:relative;border:2px solid transparent;transition:border-color .12s}
+.clip.sel{border-color:var(--acc)}
+.clip .ck{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:7px;border:2px solid #fffa;background:#0007;z-index:2;cursor:pointer;display:grid;place-items:center;opacity:.0;transition:.12s}
+.clip:hover .ck,.clips.selecting .ck,.clip.sel .ck{opacity:1}
+.clip.sel .ck{background:var(--acc);border-color:var(--acc)}
+.clip.sel .ck:after{content:"✓";color:#fff;font-size:13px}
+.clip .dur{position:absolute;right:8px;top:8px;background:#000b;border-radius:6px;font-size:11px;padding:1px 6px;z-index:1}
+.clip .status-dot{position:absolute;left:8px;bottom:8px;font-size:11px;padding:1px 7px;border-radius:8px;background:#000b;z-index:1}
+.selbar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);background:#1f2330f2;backdrop-filter:blur(8px);border:1px solid #3a4050;border-radius:16px;padding:10px 12px 10px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 40px #000a;z-index:15;transition:transform .2s;margin-left:113px}
+.selbar.on{transform:translate(-50%,0)}
+.selbar .cnt{font-weight:600;white-space:nowrap}
+.chkl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.jobchip{display:inline-flex;align-items:center;gap:6px;background:#7c5cff22;color:#cbbcff;border-radius:12px;padding:3px 6px 3px 10px;font-size:12px}
+.jobchip button{background:none;border:0;color:inherit;cursor:pointer}
+/* --- storage */
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.bigbar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--panel2);margin:10px 0}
+.bigbar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted)}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c);vertical-align:-1px}
+.kpi{font-size:26px;font-weight:650;letter-spacing:-.3px}
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
+.scard .h{display:flex;align-items:center;gap:10px}
+.scard .h .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:var(--panel2)}
+.scard .h b{font-size:15px}
+.scard .size{margin-left:auto;font-weight:650;font-size:16px}
+.scard .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.scard p{margin:0;color:var(--muted);font-size:12.5px}
+.daysel{width:64px!important;padding:5px 6px!important}
+/* --- dialogs */
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(460px,92vw);display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px #000c}
+.dlg h3{margin:0;font-size:17px}
+.dlg p{margin:0;color:var(--muted);white-space:pre-line}
+.dlg .row{justify-content:flex-end}
+.busy{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:40}
+.busy.on{display:grid}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid #ffffff22;border-top-color:var(--acc);animation:sp 0.8s linear infinite;margin:0 auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.f{grid-template-columns:minmax(120px,170px) minmax(0,1fr)}
+.f select,.f input:not([type=checkbox]):not([type=color]):not([type=range]){max-width:100%;min-width:0}
+.f>.row,.layout-wrap>div{min-width:0}
+.toast .ta{margin-left:10px;color:var(--acc2);cursor:pointer;text-decoration:underline;background:none;border:0;padding:0}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo"><img src="/static/icon.png" alt=""><div>ShortsBot Studio<small>vertical clip maker</small></div></div>
+  <button class="nav tab on" data-tab="montage"><span class="ic">🎬</span>Create<kbd>Ctrl+1</kbd></button>
+  <button class="nav tab" data-tab="jobs"><span class="ic">⏳</span>Queue<span class="badge hide" id="activeBadge">0</span></button>
+  <button class="nav tab" data-tab="clips"><span class="ic">🎞</span>Clips<span class="badge hide" id="clipsBadge" style="background:#2a2f3c">0</span></button>
+  <button class="nav tab" data-tab="storage"><span class="ic">🧹</span>Storage<kbd>Ctrl+4</kbd></button>
+  <div class="side-foot">
+    <div class="mini" id="diskMini">Disk: …</div>
+    <div class="minibar"><i id="diskBar" style="width:0"></i></div>
+    <div class="status" id="srvStatus"><i></i>engine running</div>
+  </div>
+</aside>
+
+<main>
+<!-- ===================================================== CREATE -->
+<section class="view on" id="v-montage">
+<div class="pagehead"><h1>Create clips</h1><span class="sub">Add videos → select → adjust settings → “Start editing”</span></div>
+<div class="grid3">
+
+  <!-- 1. Videos -->
+  <div class="card">
+    <h2><span class="n">1</span>Videos</h2>
+    <div class="drop" id="drop">
+      <div style="font-size:22px">＋</div>
+      <div><b>Choose videos on your computer</b> or drag them here</div>
+      <div class="small">chosen files are used in place, dragged files are copied to the library</div>
+      <input type="file" id="fileInput" accept="video/*,.mkv,.mov" multiple hidden>
+    </div>
+    <div id="uploads"></div>
+    <div class="row" style="margin-top:10px">
+      <input id="urlInput" placeholder="Paste a video link (mp4, YouTube, TikTok…)">
+      <button class="btn" id="dlBtn">⬇ Download</button>
+    </div>
+    <div class="small muted" id="ytHint" style="margin-top:4px"></div>
+    <div id="downloads"></div>
+    <div class="sep"></div>
+    <div class="row">
+      <select id="folderSel" style="flex:1"></select>
+      <button class="btn sm" id="refreshLib" title="Refresh">↻</button>
+      <button class="btn sm" id="openFolder" title="Open in Explorer">📁</button>
+    </div>
+    <div class="row hide" id="customFolderRow" style="margin-top:6px">
+      <input id="customFolder" placeholder="C:\path\to\folder">
+      <button class="btn sm" id="customFolderGo">Open</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="search" placeholder="Search by name…">
+      <button class="btn sm ghost" id="selAll">select all</button>
+    </div>
+    <div class="list" id="lib" style="margin-top:8px"></div>
+  </div>
+
+  <!-- 2. Selected -->
+  <div class="card">
+    <h2><span class="n">2</span>Selected for editing <span class="muted small" id="selCount"></span></h2>
+    <div class="sel-list" id="selList"></div>
+    <button class="btn pri big" id="runBtn" disabled>▶ Start editing</button>
+    <div class="small muted" id="runInfo" style="margin-top:6px"></div>
+  </div>
+
+  <!-- 3. Settings -->
+  <div class="card col3">
+    <h2><span class="n">3</span>Settings</h2>
+    <div class="presetbar">
+      <select id="presetSel"><option value="">— presets —</option></select>
+      <button class="btn sm" id="presetSave" title="Save current settings as a preset">💾 Preset</button>
+      <button class="btn sm" id="presetDel" title="Delete preset">🗑</button>
+      <button class="btn sm" id="saveDefault" title="Open Studio with these settings every time">✔ Set as default</button>
+      <button class="btn sm ghost" id="resetSettings" title="Restore saved settings">↺ Reset</button>
+    </div>
+
+    <details class="sec" open>
+      <summary>Mode <span class="hint" id="hMode"></span></summary>
+      <div class="body">
+        <div class="seg" data-k="mode"><button data-v="cut">✂ Cut a long video</button><button data-v="short">🎞 Ready-made clip</button></div>
+        <div data-show="mode=cut" class="body" style="padding:0">
+          <div class="f"><label>Segment length, sec</label>
+            <div class="row"><input type="number" min="3" step="1" data-k="cut.segment_seconds" data-t="num">
+            <div class="chips" data-chips="cut.segment_seconds"><span class="chip" data-v="15">15</span><span class="chip" data-v="30">30</span><span class="chip" data-v="45">45</span><span class="chip" data-v="60">60</span><span class="chip" data-v="90">90</span><span class="chip" data-v="180">180</span></div></div></div>
+          <div class="f"><label>Skip start, sec</label><input type="number" min="0" step="1" data-k="cut.start_offset" data-t="num"></div>
+          <div class="f"><label>Trim end, sec</label><input type="number" min="0" step="1" data-k="cut.end_trim" data-t="num"></div>
+          <div class="f"><label>Short leftover, sec</label>
+            <div class="row"><input type="number" min="0" step="1" data-k="cut.min_last_segment" data-t="num">
+            <select data-k="cut.merge_short_last" data-t="bool"><option value="true">merge into previous</option><option value="false">drop it</option></select></div></div>
+          <div class="f"><label>Max segments (0 = all)</label><input type="number" min="0" step="1" data-k="cut.max_segments" data-t="num"></div>
+        </div>
+        <div data-show="mode=short" class="f"><label>Trim to, sec (0 = no)</label><input type="number" min="0" step="1" data-k="short.max_duration" data-t="num"></div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Frame layout <span class="hint">1080×1920</span></summary>
+      <div class="body">
+        <div class="seg" data-k="layout.type"><button data-v="stacked">⬒ Video + satisfying loop</button><button data-v="facecam">🎮 Webcam + gameplay</button><button data-v="vertical">▯ Plain vertical</button></div>
+        <div class="layout-wrap">
+          <div class="phone" id="phone"></div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+            <div data-show="layout.type=stacked" class="body" style="padding:0">
+              <div class="f"><label>Video height: <b id="ratioLbl"></b></label><input type="range" min="0.3" max="0.75" step="0.01" data-k="layout.stacked.top_ratio" data-t="num"></div>
+              <div class="f"><label>Video in its block</label><select data-k="layout.stacked.top_fit"><option value="crop">fill (crop edges)</option><option value="fit">fit whole (bars)</option></select></div>
+              <div class="f"><label>Loop video</label><select data-k="layout.stacked.loop_position"><option value="bottom">at the bottom</option><option value="top">at the top</option></select></div>
+            </div>
+            <div data-show="layout.type=facecam" class="body" style="padding:0">
+              <div class="row"><button class="btn" id="markGlobal">🎯 Mark webcam and gameplay</button></div>
+              <div class="small muted" id="fcInfo"></div>
+              <div class="f"><label>Webcam height: <b id="camRatioLbl"></b></label><input type="range" min="0.2" max="0.6" step="0.01" data-k="layout.facecam.cam_ratio" data-t="num"></div>
+              <div class="f"><label>Webcam</label><select data-k="layout.facecam.cam_position"><option value="top">on top</option><option value="bottom">at the bottom</option></select></div>
+              <div class="f"><label>Webcam in its block</label><select data-k="layout.facecam.cam_fit"><option value="crop">fill (crop edges)</option><option value="fit">whole + black bars</option></select></div>
+              <div class="f"><label>Gameplay</label><select data-k="layout.facecam.game_fit"><option value="blur">whole, attached to the webcam; blurred background above and below</option><option value="crop">fill the lower part (edges cropped)</option><option value="fit">fill the lower part, whole + black bars</option></select></div>
+            </div>
+            <div data-show="layout.type=vertical" class="f"><label>If the video is horizontal</label><select data-k="layout.vertical.fit"><option value="blur">blurred background</option><option value="crop">crop to 9:16</option><option value="pad">black bars</option></select></div>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" data-show="layout.type=stacked" open>
+      <summary>Satisfying loop video <span class="hint" id="hLoops"></span></summary>
+      <div class="body">
+        <div class="seg" data-k="loop_video.selection"><button data-v="fixed">🎯 specific</button><button data-v="random">🎲 random</button><button data-v="sequential">🔁 in turn</button></div>
+        <div class="small muted" id="loopHint"></div>
+        <div class="gallery" id="loopGallery"></div>
+        <div class="f"><label>Start from</label><select data-k="loop_video.random_start" data-t="bool"><option value="true">a random moment</option><option value="false">the beginning</option></select></div>
+        <div class="row"><button class="btn sm" data-upload="loops">＋ Add loop video</button><button class="btn sm ghost" data-openpath="loops">📁 folder</button></div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Banner <span class="hint" id="hBanner"></span></summary>
+      <div class="body">
+        <div class="row"><label class="sw"><input type="checkbox" data-k="banner.enabled" data-t="bool"><span></span></label><span>Insert a banner (the video pauses while it plays)</span></div>
+        <div data-show="banner.enabled=true" class="body" style="padding:0">
+          <div class="seg" data-k="banner.selection"><button data-v="fixed">🎯 specific</button><button data-v="random">🎲 random</button></div>
+          <div class="small muted" id="bannerHint"></div>
+          <div class="gallery" id="bannerGallery"></div>
+          <div class="row"><label class="sw"><input type="checkbox" data-k="banner.chroma.enabled" data-t="bool"><span></span></label><span>Remove green background (chroma key)</span></div>
+          <div data-show="banner.chroma.enabled=true" class="body" style="padding:0">
+            <div class="f"><label>Background color</label><div class="row"><input type="color" data-k="banner.chroma.color">
+              <div class="chips" data-chips="banner.chroma.color"><span class="chip" data-v="#00FF00">green</span><span class="chip" data-v="#00B140">dark green</span><span class="chip" data-v="#0047BB">blue</span></div></div></div>
+            <div class="f"><label>Strength: <b id="simLbl"></b></label><input type="range" min="0.05" max="0.6" step="0.01" data-k="banner.chroma.similarity" data-t="num"></div>
+            <div class="f"><label>Edge softness: <b id="blendLbl"></b></label><input type="range" min="0" max="0.4" step="0.01" data-k="banner.chroma.blend" data-t="num"></div>
+            <div class="row"><label class="sw"><input type="checkbox" data-k="banner.chroma.despill" data-t="bool"><span></span></label><span>Remove green fringe on edges <span class="small muted">(turn off if yellow/green colors of the banner look wrong)</span></span></div>
+            <div class="small muted">Left: original — click the background to pick the exact color (eyedropper). Right: result (checkerboard = transparent).</div>
+            <div class="row" style="align-items:stretch;flex-wrap:nowrap">
+              <img id="keyOrig" alt="" style="width:50%;min-width:0;border-radius:6px;cursor:crosshair;background:#000">
+              <div style="width:50%;border-radius:6px;background:repeating-conic-gradient(#555 0 25%,#888 0 50%) 0 0/16px 16px;display:grid;place-items:center"><img id="keyPrev" alt="" style="max-width:100%;display:block"></div>
+            </div>
+          </div>
+          <div class="f"><label>When to show</label>
+            <div class="row"><input style="width:90px" data-k="banner.at">
+            <div class="chips" data-chips="banner.at"><span class="chip" data-v="25%">25%</span><span class="chip" data-v="50%">middle</span><span class="chip" data-v="75%">75%</span><span class="chip" data-v="3">at 3 s</span><span class="chip" data-v="-5">5 s before end</span></div></div></div>
+          <div class="f"><label>How to show</label><select data-k="banner.mode"><option value="overlay">centered over a frozen frame</option><option value="fullscreen">full screen</option></select></div>
+          <div class="f" data-show="banner.mode=overlay"><label>Width: <b id="bwLbl"></b></label><input type="range" min="0.4" max="1" step="0.05" data-k="banner.width_ratio" data-t="num"></div>
+          <div class="f"><label>Banner sound</label><div class="row"><select data-k="banner.use_audio" data-t="bool"><option value="true">on</option><option value="false">silent</option></select><input type="range" min="0" max="2" step="0.05" data-k="banner.volume" data-t="num" style="flex:1"></div></div>
+          <div class="f"><label>Max length, sec (0 = full)</label><input type="number" min="0" step="0.5" data-k="banner.max_seconds" data-t="num"></div>
+          <div class="f"><label>Skip clips shorter than, sec</label><input type="number" min="0" step="1" data-k="banner.min_clip_seconds" data-t="num"></div>
+          <div class="row"><button class="btn sm" data-upload="banners">＋ Add banner</button><button class="btn sm ghost" data-openpath="banners">📁 folder</button></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Subtitles <span class="hint" id="hSubs"></span></summary>
+      <div class="body">
+        <div class="row"><label class="sw"><input type="checkbox" data-k="subtitles.enabled" data-t="bool"><span></span></label><span>Generate subtitles from speech (local, free)</span></div>
+        <div class="small" id="subsWarn" style="color:var(--warn)"></div>
+        <div data-show="subtitles.enabled=true" class="body" style="padding:0">
+          <div class="f"><label>Speech language</label><select data-k="subtitles.language"><option value="auto">detect automatically</option><option value="en">English</option><option value="ru">Russian</option><option value="uk">Ukrainian</option><option value="de">German</option><option value="es">Spanish</option><option value="pl">Polish</option></select></div>
+          <div class="f"><label>Accuracy</label><select data-k="subtitles.model"><option value="tiny">tiny — very fast, rough</option><option value="base">base — fast</option><option value="small">small — balanced (recommended)</option><option value="medium">medium — accurate, slow</option><option value="large-v3">large-v3 — best, very slow</option></select></div>
+          <div class="f"><label>Style</label><div class="seg" data-k="subtitles.style"><button data-v="karaoke">word highlight</button><button data-v="simple">simple</button></div></div>
+          <div class="f"><label>Font</label><input list="fontList" data-k="subtitles.font"><datalist id="fontList"><option>Arial Black</option><option>Impact</option><option>Segoe UI Black</option><option>Arial</option><option>Verdana</option><option>Trebuchet MS</option><option>Comic Sans MS</option><option>Montserrat</option><option>Bebas Neue</option></datalist></div>
+          <div class="f"><label>Size: <b id="fsLbl"></b></label><input type="range" min="40" max="140" step="2" data-k="subtitles.font_size" data-t="num"></div>
+          <div class="f"><label>Colors</label><div class="row"><span class="small muted">text</span><input type="color" data-k="subtitles.color"><span class="small muted">active word</span><input type="color" data-k="subtitles.highlight_color"><span class="small muted">outline</span><input type="color" data-k="subtitles.outline_color"></div></div>
+          <div class="f"><label>Outline: <b id="olLbl"></b></label><input type="range" min="0" max="14" step="1" data-k="subtitles.outline" data-t="num"></div>
+          <div class="f"><label>Vertical position: <b id="posLbl"></b></label><input type="range" min="0.08" max="0.92" step="0.01" data-k="subtitles.position" data-t="num"></div>
+          <div class="f"><label>Words per line</label><input type="number" min="1" max="8" step="1" data-k="subtitles.words_per_line" data-t="num"></div>
+          <div class="row"><label class="sw"><input type="checkbox" data-k="subtitles.uppercase" data-t="bool"><span></span></label><span>UPPERCASE</span></div>
+          <div class="row"><label class="sw"><input type="checkbox" data-k="subtitles.save_srt" data-t="bool"><span></span></label><span>Save .srt next to the clip (for YouTube)</span></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary>Uniqueness <span class="hint" id="hUniq"></span></summary>
+      <div class="body">
+        <div class="row"><label class="sw"><input type="checkbox" data-k="uniqueness.enabled" data-t="bool"><span></span></label><span>Small random differences for every clip</span></div>
+        <div data-show="uniqueness.enabled=true" class="body" style="padding:0">
+          <div class="row"><span class="muted small">Strength:</span><div class="seg" id="intensity"><button data-v="0.5">low</button><button data-v="1">medium</button><button data-v="1.8">high</button></div></div>
+          <details><summary class="small muted" style="cursor:pointer">Exact ranges</summary>
+            <div class="ranges" id="ranges" style="margin-top:8px"></div>
+            <div class="f" style="margin-top:8px"><label>Mirror chance (0–1)</label><input type="number" min="0" max="1" step="0.05" data-k="uniqueness.mirror_chance" data-t="num"></div>
+          </details>
+          <div class="row"><label class="sw"><input type="checkbox" data-k="uniqueness.strip_metadata" data-t="bool"><span></span></label><span>Strip metadata</span></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary>Quality and codec <span class="hint" id="hVideo"></span></summary>
+      <div class="body">
+        <div class="f"><label>Codec</label><select data-k="video.codec"><option value="libx264">libx264 (CPU)</option><option value="h264_nvenc">h264_nvenc (NVIDIA GPU)</option></select></div>
+        <div class="f" data-show="video.codec=libx264"><label>Encoding speed</label><select data-k="video.preset"><option value="ultrafast">ultrafast</option><option value="veryfast">veryfast</option><option value="faster">faster</option><option value="medium">medium (better quality)</option></select></div>
+        <div class="f"><label>FPS</label><select data-k="video.fps" data-t="num"><option value="30">30</option><option value="60">60</option></select></div>
+        <div class="f"><label>Audio bitrate</label><select data-k="video.audio_bitrate"><option>128k</option><option>160k</option><option>192k</option></select></div>
+      </div>
+    </details>
+  </div>
+</div>
+</section>
+
+<!-- ===================================================== QUEUE -->
+<section class="view" id="v-jobs">
+  <div class="pagehead"><h1>Editing queue</h1><span class="sub" id="jobsSub"></span><span class="spacer"></span>
+    <button class="btn" id="clearHistory" title="Remove finished and canceled jobs from the list (clips stay)">🧽 Clear finished</button>
+  </div>
+  <div class="card">
+    <div style="overflow:auto"><table><thead><tr><th>Status</th><th>Video</th><th>Mode</th><th style="width:28%">Progress</th><th>Clips</th><th>Created</th><th></th></tr></thead><tbody id="jobsBody"></tbody></table></div>
+  </div>
+</section>
+
+<!-- ===================================================== CLIPS -->
+<section class="view" id="v-clips">
+  <div class="pagehead"><h1>Finished clips</h1><span class="sub" id="clipsSub"></span><span class="spacer"></span>
+    <button class="btn" data-openpath="output">📁 Open folder</button>
+  </div>
+  <div class="toolbar">
+    <div class="seg" id="clipFilter"><button data-v="ready" class="on">Ready</button><button data-v="published">Published</button><button data-v="">All</button></div>
+    <input id="clipSearch" placeholder="🔎 Search by name…">
+    <span id="jobFilterChip"></span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="clipSelAll">Select all</button>
+  </div>
+  <div class="clips" id="clips"></div>
+</section>
+
+<!-- ===================================================== STORAGE -->
+<section class="view" id="v-storage">
+  <div class="pagehead"><h1>Storage and cleanup</h1><span class="sub">How much space ShortsBot uses and what can be safely removed</span><span class="spacer"></span>
+    <button class="btn" id="stRefresh">↻ Refresh</button></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row" style="align-items:flex-end;gap:28px">
+      <div><div class="muted small">Used by ShortsBot</div><div class="kpi" id="stTotal">—</div></div>
+      <div><div class="muted small">Free on disk</div><div class="kpi" id="stFree">—</div></div>
+      <div><div class="muted small">Clips ready / published</div><div class="kpi" id="stClips">—</div></div>
+      <span class="spacer"></span>
+      <label class="row small" style="gap:8px;cursor:pointer"><label class="sw"><input type="checkbox" id="stRecycle"><span></span></label>Delete to Recycle Bin (can be restored)</label>
+    </div>
+    <div class="bigbar" id="stBar"></div>
+    <div class="legend" id="stLegend"></div>
+  </div>
+  <div class="stgrid" id="stCards"></div>
+</section>
+</main>
+
+<div class="selbar" id="selbar">
+  <span class="cnt" id="selbarCnt">0</span>
+  <label class="chkl"><input type="checkbox" id="zipSrt" checked> include .srt subtitles</label>
+  <button class="btn pri" id="zipBtn">🗜 Download ZIP</button>
+  <button class="btn" id="exportBtn" title="Copy selected clips to a folder">📤 To folder…</button>
+  <button class="btn danger" id="delSelBtn">🗑 Delete</button>
+  <button class="btn ghost" id="selNone" title="Clear selection (Esc)">✕</button>
+</div>
+<div class="modal" id="dlgModal"><div class="dlg"><h3 id="dlgTitle"></h3><p id="dlgText"></p><input id="dlgInput" class="hide"><div class="row"><button class="btn ghost" id="dlgNo">Cancel</button><button class="btn pri" id="dlgYes">OK</button></div></div></div>
+<div class="busy" id="busy"><div style="text-align:center"><div class="spin"></div><div id="busyText">Please wait…</div></div></div>
+
+<div class="modal" id="markModal">
+  <div class="mbox">
+    <div class="row"><b style="font-size:16px">🎯 Marking: where the webcam and the gameplay are</b><span class="spacer" style="flex:1"></span><button class="btn ghost" id="markClose">✕</button></div>
+    <div class="row small muted" id="markSrc"></div>
+    <div class="row">
+      <div class="seg" id="markTarget"><button data-v="cam" class="on">🟪 Webcam</button><button data-v="game">🟦 Gameplay</button></div>
+      <label class="row small" title="Works for blocks in “fill” mode. In “whole + blurred edges” mode you can select any shape — it will be included entirely."><input type="checkbox" id="markLock" checked> match block proportions (for “fill” mode)</label>
+      <button class="btn sm" id="markGameFull">gameplay = whole frame</button>
+    </div>
+    <div class="small muted">Choose “Webcam” or “Gameplay” and drag a rectangle over that area of the frame.</div>
+    <div style="text-align:center"><div class="marker" id="marker"><img id="markImg" alt=""><div class="rect cam" id="rCam"><span>webcam</span></div><div class="rect game" id="rGame"><span>gameplay</span></div></div></div>
+    <div class="row"><span class="small muted">Frame:</span><input type="range" id="markTime" min="0" max="100" step="1" style="flex:1"><span class="small muted" id="markTimeLbl"></span></div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="markSaveItem">Only for this video</button>
+      <button class="btn pri" id="markSaveGlobal">Apply to settings (all videos)</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="modal"><button class="x" id="modalX">✕</button><video id="player" controls autoplay playsinline></video></div>
+<input type="file" id="assetInput" accept="video/*" hidden>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+// ---------- API key: the app opens /?key=XXX once, the key is kept in a cookie
+(function(){const k=new URLSearchParams(location.search).get("key"); if(k) document.cookie="sbkey="+encodeURIComponent(k)+";path=/;max-age=31536000";})();
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SECTIONS=["mode","cut","short","layout","loop_video","banner","subtitles","uniqueness","video"];
+let CFG=null, S=null, ASSETS={loops:[],banners:[],folders:{}}, LIB=[], FOLDER="", SEL=new Map(), PRESETS=[];
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+
+async function api(path,opt={}){
+  const r=await fetch(path,{...opt,headers:{"Content-Type":"application/json",...(opt.headers||{})}});
+  let data=null; try{data=await r.json()}catch(e){}
+  if(!r.ok) throw new Error((data&&data.error)||("HTTP "+r.status));
+  return data;
+}
+function toast(msg,type="",action=null){const d=document.createElement("div");d.className="toast "+type;d.textContent=msg;
+  if(action){const b=document.createElement("button");b.className="ta";b.textContent=action.label;b.onclick=()=>{action.fn();d.remove()};d.appendChild(b)}
+  $("#toasts").appendChild(d);setTimeout(()=>d.remove(),action?9000:(type==="err"?7000:3500))}
+// --- in-app dialogs instead of confirm/prompt
+function ask(title,text="",{ok="OK",danger=false,input=null}={}){
+  return new Promise(res=>{
+    $("#dlgTitle").textContent=title;$("#dlgText").textContent=text;$("#dlgText").classList.toggle("hide",!text);
+    const inp=$("#dlgInput");inp.classList.toggle("hide",input===null);inp.value=input??"";
+    const yes=$("#dlgYes");yes.textContent=ok;yes.className="btn "+(danger?"danger":"pri");
+    const m=$("#dlgModal");m.classList.add("on");setTimeout(()=>(input!==null?inp:yes).focus(),30);
+    const done=v=>{m.classList.remove("on");yes.onclick=$("#dlgNo").onclick=inp.onkeydown=null;res(v)};
+    yes.onclick=()=>done(input!==null?inp.value.trim():true);$("#dlgNo").onclick=()=>done(input!==null?null:false);
+    inp.onkeydown=e=>{if(e.key==="Enter")yes.onclick();if(e.key==="Escape")$("#dlgNo").onclick()};
+  });
+}
+function busy(text){$("#busyText").textContent=text||"";$("#busy").classList.toggle("on",!!text)}
+// --- desktop app (pywebview) or a regular browser
+const APP=()=>window.pywebview&&window.pywebview.api;
+const RECYCLE=()=>!!(CFG&&CFG.storage&&CFG.storage.use_recycle_bin);
+const delWord=()=>RECYCLE()?"Files will go to the Recycle Bin — you can restore them.":"Files will be deleted permanently.";
+function openPath(p){return api("/open",{method:"POST",body:JSON.stringify({path:p})}).catch(e=>toast(e.message,"err"))}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const getP=(o,p)=>p.split(".").reduce((a,k)=>a==null?a:a[k],o);
+function setP(o,p,v){const ks=p.split(".");let c=o;ks.slice(0,-1).forEach(k=>{if(typeof c[k]!=="object"||c[k]===null)c[k]={};c=c[k]});c[ks.at(-1)]=v}
+const fmtDur=s=>{if(s==null)return"—";s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const fmtSize=b=>{b=+b||0;return b>=1e9?(b/1e9).toFixed(b>=1e10?0:1)+" GB":b>=1e6?(b/1e6).toFixed(b>=1e8?0:1)+" MB":b>=1e3?Math.round(b/1e3)+" KB":b+" B"};
+const fmtTime=t=>new Date(t*1000).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+
+// ================================================================ SETTINGS
+const RANGE_DEF=[ // key, label, neutral value, step
+  ["zoom","Zoom / crop",1,0.005],["brightness","Brightness",0,0.005],["contrast","Contrast",1,0.005],
+  ["saturation","Saturation",1,0.005],["gamma","Gamma",1,0.005],["hue_degrees","Hue, °",0,0.5],
+  ["noise","Grain (noise)",0,1],["speed","Speed",1,0.005],["pitch","Audio pitch",1,0.005],
+  ["volume_db","Volume, dB",0,0.1],["crf","Compression CRF",null,1]];
+const MEDIUM={zoom:[1.01,1.05],brightness:[-0.025,0.025],contrast:[0.97,1.04],saturation:[0.95,1.08],gamma:[0.97,1.03],hue_degrees:[-3,3],noise:[0,3],speed:[1,1.03],pitch:[0.985,1.015],volume_db:[-1,1]};
+
+function buildRanges(){
+  let h='<div class="h">parameter</div><div class="h">from</div><div class="h">to</div>';
+  for(const [k,l,,st] of RANGE_DEF) h+=`<div>${l}</div><input type="number" step="${st}" data-k="uniqueness.${k}" data-i="0" data-t="num"><input type="number" step="${st}" data-k="uniqueness.${k}" data-i="1" data-t="num">`;
+  $("#ranges").innerHTML=h;
+}
+function applyIntensity(f){
+  for(const [k,,n] of RANGE_DEF){ if(!MEDIUM[k])continue;
+    const r=MEDIUM[k].map(v=>+(n+(v-n)*f).toFixed(k==="noise"?0:4));
+    if(k==="zoom") r[0]=Math.max(1,r[0]);
+    setP(S,"uniqueness."+k,r);
+  }
+  render();
+}
+function readEl(el){
+  const t=el.dataset.t; let v=el.type==="checkbox"?el.checked:el.value;
+  if(t==="num") v=v===""?0:Number(v); else if(t==="bool") v=(v===true||v==="true");
+  return v;
+}
+function bindSettings(){
+  document.addEventListener("input",onSet); document.addEventListener("change",onSet);
+  function onSet(e){
+    const el=e.target; if(!el.dataset||!el.dataset.k||el.closest(".selitem"))return;
+    let v=readEl(el);
+    if(el.dataset.i!==undefined){const arr=[...(getP(S,el.dataset.k)||[0,0])];arr[+el.dataset.i]=v;v=arr}
+    setP(S,el.dataset.k,v); render(false);
+  }
+  document.addEventListener("click",e=>{
+    const b=e.target.closest(".seg[data-k] button"); if(b){const seg=b.parentElement;let v=b.dataset.v;setP(S,seg.dataset.k,v);render();return}
+    const c=e.target.closest(".chips[data-chips] .chip"); if(c){const k=c.parentElement.dataset.chips;const cur=getP(S,k);setP(S,k,typeof cur==="number"?Number(c.dataset.v):c.dataset.v);render();return}
+    const ib=e.target.closest("#intensity button"); if(ib){applyIntensity(Number(ib.dataset.v));$$("#intensity button").forEach(x=>x.classList.toggle("on",x===ib));}
+  });
+}
+function render(full=true){
+  if(full) $$("[data-k]").forEach(el=>{
+    if(el.closest(".selitem"))return;
+    let v=getP(S,el.dataset.k); if(el.dataset.i!==undefined) v=(v||[])[+el.dataset.i];
+    if(el.classList.contains("seg")){[...el.children].forEach(b=>b.classList.toggle("on",String(b.dataset.v)===String(v)));return}
+    if(el.type==="checkbox") el.checked=!!v; else if(v!==undefined && document.activeElement!==el) el.value=String(v);
+  });
+  $$(".seg[data-k]").forEach(el=>{const v=getP(S,el.dataset.k);[...el.children].forEach(b=>b.classList.toggle("on",String(b.dataset.v)===String(v)))});
+  $$("[data-show]").forEach(el=>{const [k,vals]=el.dataset.show.split("=");el.classList.toggle("hide",!vals.split("|").includes(String(getP(S,k))))});
+  // hints and preview
+  $("#ratioLbl").textContent=Math.round(S.layout.stacked.top_ratio*100)+"%";
+  $("#bwLbl").textContent=Math.round(S.banner.width_ratio*100)+"%";
+  $("#hMode").textContent=S.mode==="cut"?`${S.cut.segment_seconds} s segments`:"one clip";
+  $("#hBanner").textContent=S.banner.enabled?`on · ${S.banner.at}`:"off";
+  $("#hUniq").textContent=S.uniqueness.enabled?"on":"off";
+  $("#hVideo").textContent=`${S.video.codec} · ${S.video.fps} fps`;
+  $("#hLoops").textContent=ASSETS.loops.length?`${ASSETS.loops.length} in folder`:"folder is empty!";
+  const sb=S.subtitles, fc=S.layout.facecam;
+  $("#hSubs").textContent=sb.enabled?`on · ${sb.language==="auto"?"auto":sb.language} · ${sb.model}`:"off";
+  $("#fsLbl").textContent=sb.font_size; $("#olLbl").textContent=sb.outline; $("#posLbl").textContent=Math.round(sb.position*100)+"%";
+  $("#camRatioLbl").textContent=Math.round(fc.cam_ratio*100)+"%";
+  const pc=r=>`x ${Math.round(r.x*100)}% · y ${Math.round(r.y*100)}% · ${Math.round(r.w*100)}×${Math.round(r.h*100)}%`;
+  $("#fcInfo").innerHTML=`Webcam: ${pc(fc.cam)}<br>Gameplay: ${fc.game.w>=0.999&&fc.game.h>=0.999?"whole frame":pc(fc.game)}<br>Every streamer has the webcam in a different place — mark it on a frame and save a preset.`;
+  const ph=$("#phone"), r=S.layout.stacked.top_ratio, cr=fc.cam_ratio;
+  let inner;
+  if(S.layout.type==="stacked") inner = S.layout.stacked.loop_position==="top"
+        ? `<div class="b" style="height:${(1-r)*100}%">loop</div><div class="a" style="height:${r*100}%">video</div>`
+        : `<div class="a" style="height:${r*100}%">video</div><div class="b" style="height:${(1-r)*100}%">loop</div>`;
+  else if(S.layout.type==="facecam"){
+    // in "attached" mode the game takes height by its own proportions (assume a 16:9 source)
+    let gr=1-cr, pad=0;
+    if(fc.game_fit==="blur"){const g=fc.game||{w:1,h:1};const hg=(1080*(g.h*1080)/(g.w*1920))/1920;if(cr+hg<=1){gr=hg;pad=(1-cr-hg)/2}}
+    const blur=`<div style="height:${pad*100}%;background:linear-gradient(#3a6fb0,#2a8a86);filter:blur(1px);opacity:.55"></div>`;
+    const cam=`<div class="c" style="height:${cr*100}%">webcam</div>`, game=`<div class="g" style="height:${gr*100}%">gameplay</div>`;
+    inner=(pad?blur:"")+(fc.cam_position==="bottom"?game+cam:cam+game)+(pad?blur:"");
+  }
+  else inner=`<div class="a" style="height:100%">video</div>`;
+  if(sb.enabled) inner+=`<div class="sb" style="top:${sb.position*100}%"><i></i></div>`;
+  if(S.banner.enabled) inner+= S.banner.mode==="fullscreen"?`<div class="bn full">BANNER</div>`:`<div class="bn" style="left:${(1-S.banner.width_ratio)*50}%;right:${(1-S.banner.width_ratio)*50}%">BANNER</div>`;
+  ph.innerHTML=inner;
+  const ck=S.banner.chroma||{}; $("#simLbl").textContent=(+ck.similarity||0).toFixed(2); $("#blendLbl").textContent=(+ck.blend||0).toFixed(2);
+  renderGalleries();
+  scheduleKeyPreview();
+  renderSel();
+}
+// a config path may be relative ("loops/x.mp4" or "x.mp4") — match it with real files
+const norm=p=>String(p||"").replace(/\\/g,"/").toLowerCase();
+const findAsset=(list,p)=>p?list.find(f=>norm(f.path)===norm(p)||norm(f.path).endsWith("/"+norm(p).split("/").pop())):null;
+function fillAssetSelects(){
+  const lv=S.loop_video, bn=S.banner;
+  lv.files=(lv.files||[]).map(p=>findAsset(ASSETS.loops,p)?.path).filter(Boolean);
+  bn.files=(bn.files||[]).map(p=>findAsset(ASSETS.banners,p)?.path).filter(Boolean);
+  const lf=findAsset(ASSETS.loops,lv.file); lv.file=lf?lf.path:(ASSETS.loops[0]?.path||"");
+  const bf=findAsset(ASSETS.banners,bn.file); bn.file=bf?bf.path:(ASSETS.banners[0]?.path||"");
+  const yt=$("#ytHint"); yt.textContent=ASSETS.ytdlp?"YouTube, TikTok, Instagram and more are supported (yt-dlp)":"Direct .mp4 links work. For YouTube/TikTok install yt-dlp (see README).";
+  $("#subsWarn").textContent=ASSETS.subtitles?"":"faster-whisper is not installed — subtitles won't work (run install.bat).";
+}
+function renderGallery(el,list,sec,kind){
+  const fixed=sec.selection==="fixed";
+  const isOn=f=>fixed?norm(sec.file)===norm(f.path):(sec.files||[]).some(p=>norm(p)===norm(f.path));
+  el.innerHTML=list.length?list.map(f=>`<div class="gtile ${isOn(f)?"on":""}" data-g="${kind}" data-path="${esc(f.path)}" title="${esc(f.name)}">
+      <div class="gimg" style="background-image:url('/thumb?path=${encodeURIComponent(f.path)}')"></div>
+      <button class="gplay" data-gplay="${esc(f.path)}">▶</button>
+      <div class="gname">${esc(f.name)} · ${fmtDur(f.duration)}</div></div>`).join("")
+    :`<div class="empty" style="grid-column:1/-1">Folder is empty — add files with the button below</div>`;
+}
+function renderGalleries(){
+  const lv=S.loop_video, bn=S.banner;
+  renderGallery($("#loopGallery"),ASSETS.loops,lv,"loop");
+  renderGallery($("#bannerGallery"),ASSETS.banners,bn,"banner");
+  const nl=(lv.files||[]).length, nb=(bn.files||[]).length;
+  $("#loopHint").textContent=lv.selection==="fixed"?"Click the loop video to use in every clip."
+    :(nl?`Choosing from ${nl} marked. Click to add/remove.`:"Nothing marked = any file in the folder. Click to limit the set.");
+  $("#bannerHint").textContent=bn.selection==="fixed"?"Click the banner to insert."
+    :(nb?`Random one of ${nb} marked.`:"Nothing marked = a random banner from the folder.");
+}
+document.addEventListener("click",e=>{
+  const pl=e.target.closest("[data-gplay]"); if(pl){e.stopPropagation();play("/media?path="+encodeURIComponent(pl.dataset.gplay));return}
+  const t=e.target.closest(".gtile[data-g]"); if(!t)return;
+  const sec=t.dataset.g==="loop"?S.loop_video:S.banner, p=t.dataset.path;
+  if(sec.selection==="fixed") sec.file=p;
+  else{const has=(sec.files||[]).some(x=>norm(x)===norm(p));sec.files=has?sec.files.filter(x=>norm(x)!==norm(p)):[...(sec.files||[]),p]}
+  render(false);
+});
+async function loadAssets(){ASSETS=await api("/assets");fillAssetSelects();render()}
+function pickSettings(src){const o={};SECTIONS.forEach(k=>{if(src[k]!==undefined)o[k]=clone(src[k])});return o}
+
+// ---- presets
+async function loadPresets(){
+  PRESETS=await api("/presets");
+  $("#presetSel").innerHTML='<option value="">— presets —</option>'+PRESETS.map(p=>`<option>${esc(p.name)}</option>`).join("");
+}
+function deepMerge(a,b){const o=clone(a);for(const[k,v]of Object.entries(b||{})){o[k]=(v&&typeof v==="object"&&!Array.isArray(v)&&o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k]))?deepMerge(o[k],v):clone(v)}return o}
+$("#presetSel").onchange=e=>{const p=PRESETS.find(x=>x.name===e.target.value);if(!p)return;S=deepMerge(pickSettings(CFG),p.settings);fillAssetSelects();render();toast("Preset “"+p.name+"” loaded")};
+$("#presetSave").onclick=async()=>{const n=await ask("Save preset","Presets can also be used by name in ShortsBot Automation (n8n / Make).",{ok:"Save",input:$("#presetSel").value||""});if(!n)return;await api("/presets",{method:"POST",body:JSON.stringify({name:n,settings:S})});await loadPresets();$("#presetSel").value=n;toast("Preset “"+n+"” saved","ok")};
+$("#presetDel").onclick=async()=>{const n=$("#presetSel").value;if(!n)return toast("Choose a preset first");if(!await ask("Delete preset “"+n+"”?","",{ok:"Delete",danger:true}))return;await api("/presets/"+encodeURIComponent(n),{method:"DELETE"});await loadPresets();toast("Preset deleted")};
+$("#saveDefault").onclick=async()=>{if(!await ask("Make these the default settings?","Studio will open with the current settings every time.",{ok:"Save"}))return;CFG=await api("/config",{method:"POST",body:JSON.stringify(S)});toast("Default settings saved","ok")};
+$("#resetSettings").onclick=()=>{S=pickSettings(CFG);fillAssetSelects();render();toast("Settings reset to saved")};
+
+// ================================================================ LIBRARY
+function folderOptions(){
+  const f=ASSETS.folders||{};
+  const opts=[["Library (library)",f.library],["Inbox: cut (input/cut)",(f.input||"")+"\\cut"],["Inbox: ready (input/short)",(f.input||"")+"\\short"],["Processed (input/_done)",f.processed],["Other folder…","__custom__"]];
+  $("#folderSel").innerHTML=opts.filter(o=>o[1]!==null).map(([l,v])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");
+}
+async function loadLib(folder){
+  if(folder!==undefined) FOLDER=folder;
+  try{const r=await api("/library?folder="+encodeURIComponent(FOLDER||""));LIB=r.files;FOLDER=r.folder;renderLib()}
+  catch(e){LIB=[];renderLib();toast(e.message,"err")}
+}
+function renderLib(){
+  const q=$("#search").value.trim().toLowerCase();
+  const items=LIB.filter(f=>!q||f.name.toLowerCase().includes(q));
+  const isLib=ASSETS.folders.library&&FOLDER.toLowerCase()===ASSETS.folders.library.toLowerCase();
+  $("#lib").innerHTML=items.length?items.map(f=>`
+    <div class="vid ${SEL.has(f.path)?"sel":""}" data-path="${esc(f.path)}">
+      <div class="chk"></div>
+      <div class="thumb" style="background-image:url('/thumb?path=${encodeURIComponent(f.path)}')"><span>${fmtDur(f.duration)}</span></div>
+      <div class="meta"><div class="name" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="small muted">${f.width?f.width+"×"+f.height+" · ":""}${fmtSize(f.size)}${f.has_audio===false?" · no audio":""}</div></div>
+      <button class="btn sm ghost" data-act="play" title="Preview">▶</button>
+      ${isLib?'<button class="btn sm ghost" data-act="del" title="Delete from library">🗑</button>':""}
+    </div>`).join(""):`<div class="empty">No videos in this folder.<br>Choose or drag files above, or paste a link.</div>`;
+}
+$("#lib").addEventListener("click",async e=>{
+  const row=e.target.closest(".vid"); if(!row)return; const f=LIB.find(x=>x.path===row.dataset.path); if(!f)return;
+  const act=e.target.closest("[data-act]")?.dataset.act;
+  if(act==="play") return play("/media?path="+encodeURIComponent(f.path));
+  if(act==="del"){ if(!await ask("Delete “"+f.name+"” from the library?",delWord(),{ok:"Delete",danger:true}))return;
+    await api("/library?path="+encodeURIComponent(f.path),{method:"DELETE"}); SEL.delete(f.path); await loadLib(); render(false); toast("Deleted: "+f.name); return;}
+  toggleSel(f);
+});
+const newSelItem=f=>({path:f.path,name:f.name,duration:f.duration,width:f.width,height:f.height,
+    mode:"",layout:"",banner:"",loop:"",subs:"",cam:null,game:null,title:f.name.replace(/\.[^.]+$/,"")});
+function toggleSel(f,force){
+  const on=force??!SEL.has(f.path);
+  if(on) SEL.set(f.path,SEL.get(f.path)||newSelItem(f));
+  else SEL.delete(f.path);
+  renderLib(); renderSel();
+}
+$("#selAll").onclick=()=>{const q=$("#search").value.trim().toLowerCase();const items=LIB.filter(f=>!q||f.name.toLowerCase().includes(q));const all=items.every(f=>SEL.has(f.path));items.forEach(f=>toggleSel(f,!all))};
+$("#search").oninput=renderLib;
+$("#refreshLib").onclick=()=>loadLib();
+$("#folderSel").onchange=e=>{const v=e.target.value;$("#customFolderRow").classList.toggle("hide",v!=="__custom__");if(v!=="__custom__")loadLib(v)};
+$("#customFolderGo").onclick=()=>loadLib($("#customFolder").value.trim());
+$("#customFolderGo").insertAdjacentHTML("beforebegin",'<button class="btn sm" id="customFolderPick">Browse…</button>');
+$("#customFolderPick").onclick=async()=>{if(!APP())return toast("Paste the folder path manually");const p=await APP().pick_folder();if(p){$("#customFolder").value=p;loadLib(p)}};
+$("#openFolder").onclick=()=>openPath(FOLDER);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-openpath]");if(b)openPath(ASSETS.folders[b.dataset.openpath])});
+
+// ---- choosing files: in the app — native dialog, files are used in place (no copying)
+async function pickNative(){
+  const paths=await APP().pick_videos(); if(!paths||!paths.length)return;
+  const dirs=[...new Set(paths.map(p=>p.replace(/[\\/][^\\/]+$/,"")))];
+  let added=0;
+  for(const d of dirs){
+    const r=await api("/library?folder="+encodeURIComponent(d)).catch(e=>{toast(e.message,"err");return null}); if(!r)continue;
+    for(const f of r.files) if(paths.some(p=>p.toLowerCase()===f.path.toLowerCase())){SEL.set(f.path,SEL.get(f.path)||newSelItem(f));added++}
+  }
+  const lib=(ASSETS.folders.library||"").toLowerCase();
+  if(dirs.length===1&&dirs[0].toLowerCase()!==lib){$("#folderSel").value="__custom__";$("#customFolderRow").classList.remove("hide");$("#customFolder").value=dirs[0]}
+  await loadLib(dirs.length===1?dirs[0]:undefined); renderSel();
+  toast(`Added for editing: ${added}`,"ok");
+}
+const drop=$("#drop");
+drop.onclick=()=>APP()?pickNative():$("#fileInput").click();
+$("#fileInput").onchange=e=>{uploadFiles([...e.target.files],"library");e.target.value=""};
+["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(e.target.closest&&e.target.closest("#drop"))drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+document.addEventListener("drop",e=>{const fs=[...(e.dataTransfer?.files||[])].filter(f=>/^video\//.test(f.type)||/\.(mp4|mov|mkv|webm|avi|m4v)$/i.test(f.name));if(fs.length)uploadFiles(fs,"library");else{const t=e.dataTransfer?.getData("text");if(t&&/^https?:/.test(t)){$("#urlInput").value=t;startDownload()}}});
+function uploadFiles(files,dest){
+  return Promise.all(files.map(file=>new Promise(res=>{
+    const box=document.createElement("div");box.className="dl";box.innerHTML=`<div class="small">${esc(file.name)}</div><div class="pbar"><i></i></div>`;$("#uploads").appendChild(box);
+    const x=new XMLHttpRequest();x.open("POST",`/upload?dest=${dest}&enqueue=0&filename=${encodeURIComponent(file.name)}`);
+    x.upload.onprogress=ev=>{if(ev.lengthComputable)box.querySelector("i").style.width=(ev.loaded/ev.total*100)+"%"};
+    x.onload=async()=>{box.remove();if(x.status>=300){toast("Upload error: "+x.responseText,"err");return res()}
+      const r=JSON.parse(x.responseText);toast("Uploaded: "+file.name,"ok");
+      if(dest==="library"){if(ASSETS.folders.library&&FOLDER.toLowerCase()!==ASSETS.folders.library.toLowerCase()){$("#folderSel").value=ASSETS.folders.library}await loadLib(dest==="library"?ASSETS.folders.library:undefined);if(r.file)toggleSel(r.file,true)}
+      else await loadAssets();
+      res()};
+    x.onerror=()=>{box.remove();toast("Upload failed: "+file.name,"err");res()};
+    x.send(file);
+  })));
+}
+let assetDest="loops";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-upload]");if(b){assetDest=b.dataset.upload;$("#assetInput").click()}});
+$("#assetInput").onchange=async e=>{await uploadFiles([...e.target.files],assetDest);e.target.value=""};
+
+// ---- download by link
+let dlTimer=null; const dlSeen=new Set();
+async function startDownload(){
+  const url=$("#urlInput").value.trim(); if(!url)return;
+  try{await api("/downloads",{method:"POST",body:JSON.stringify({url})});$("#urlInput").value="";pollDownloads()}catch(e){toast(e.message,"err")}
+}
+$("#dlBtn").onclick=startDownload;
+$("#urlInput").onkeydown=e=>{if(e.key==="Enter")startDownload()};
+async function pollDownloads(){
+  clearTimeout(dlTimer);
+  const ts=await api("/downloads").catch(()=>[]);
+  const active=ts.filter(t=>t.status==="downloading"||(!dlSeen.has(t.id)&&Date.now()/1000-t.started<600));
+  $("#downloads").innerHTML=active.filter(t=>t.status==="downloading"||t.status==="error").map(t=>`<div class="dl"><div class="small" style="word-break:break-all">${t.status==="error"?"⚠ ":"⬇ "}${esc(t.url)}</div>${t.status==="error"?`<div class="small" style="color:var(--err)">${esc(t.error)}</div>`:`<div class="pbar"><i style="width:${t.progress}%"></i></div><div class="small muted">${t.progress.toFixed(0)}%</div>`}</div>`).join("");
+  for(const t of ts){ if(dlSeen.has(t.id))continue;
+    if(t.status==="done"){dlSeen.add(t.id);toast("Downloaded: "+t.name,"ok");$("#folderSel").value=ASSETS.folders.library;await loadLib(ASSETS.folders.library);const f=LIB.find(x=>x.path.toLowerCase()===String(t.file).toLowerCase());if(f)toggleSel(f,true)}
+    if(t.status==="error"){dlSeen.add(t.id);toast("Download failed: "+t.error,"err")}
+  }
+  if(ts.some(t=>t.status==="downloading")) dlTimer=setTimeout(pollDownloads,1000);
+}
+
+// ================================================================ SELECTED
+function estimate(item){
+  const mode=item.mode||S.mode; if(mode!=="cut"||!item.duration) return mode==="short"?"1 clip":"";
+  const c=S.cut, len=item.duration-(c.start_offset||0)-(c.end_trim||0); if(len<=0)return"too short";
+  let n=Math.floor(len/c.segment_seconds); const tail=len-n*c.segment_seconds;
+  if(tail>0.05){ if(n===0||tail>=c.min_last_segment) n++; }
+  if(c.max_segments>0) n=Math.min(n,c.max_segments);
+  return "≈ "+plural(n,"clip");
+}
+function renderSel(){
+  const items=[...SEL.values()];
+  $("#selCount").textContent=items.length?`(${items.length})`:"";
+  $("#runBtn").disabled=!items.length;
+  $("#runBtn").textContent=items.length?`▶ Start editing (${items.length})`:"▶ Start editing";
+  if(!items.length){$("#selList").innerHTML='<div class="empty">Select videos on the left — click a row.</div>';$("#runInfo").textContent="";return}
+  const keep=document.activeElement&&document.activeElement.closest(".selitem")?document.activeElement:null; if(keep) return; // don't redraw while typing
+  $("#selList").innerHTML=items.map(it=>`
+    <div class="selitem" data-path="${esc(it.path)}">
+      <div class="top"><span class="name" title="${esc(it.name)}">${esc(it.name)}</span><span class="est">${estimate(it)}</span><button class="btn sm ghost" data-rm title="Remove">✕</button></div>
+      <input data-f="title" placeholder="Title (for publishing)" value="${esc(it.title)}">
+      <div class="row">
+        <select data-f="mode" style="flex:1">${opt(it.mode,[["","mode: as in settings"],["cut","✂ cut"],["short","🎞 ready-made clip"]])}</select>
+        <select data-f="layout" style="flex:1">${opt(it.layout,[["","layout: as in settings"],["stacked","⬒ video + loop"],["facecam","🎮 webcam + gameplay"],["vertical","▯ vertical"]])}</select>
+      </div>
+      <div class="row">
+        <select data-f="banner" style="flex:1">${opt(it.banner,[["","banner: as in settings"],["off","banner: off"],["on","banner: on"],...ASSETS.banners.map(b=>[b.path,"banner: "+b.name])])}</select>
+        <select data-f="subs" style="flex:1">${opt(it.subs,[["","subtitles: as in settings"],["on","subtitles: on"],["off","subtitles: off"]])}</select>
+      </div>
+      ${(it.layout||S.layout.type)==="stacked"?`<select data-f="loop">${opt(it.loop,[["","loop: as in settings"],...ASSETS.loops.map(l=>[l.path,"loop: "+l.name])])}</select>`:""}
+      ${(it.layout||S.layout.type)==="facecam"?`<div class="row"><button class="btn sm" data-mark>🎯 Mark webcam</button>${it.cam?'<span class="tag">custom marking</span><button class="btn sm ghost" data-unmark>reset</button>':'<span class="small muted">marking from settings</span>'}</div>`:""}
+    </div>`).join("");
+  $("#runInfo").textContent=`${plural(items.length,"job")} will be created. Settings (block 3) apply to all; the fields above override them per video.`;
+}
+function opt(cur,list){return list.map(([v,l])=>`<option value="${esc(v)}" ${String(cur||"")===String(v)?"selected":""}>${esc(l)}</option>`).join("")}
+$("#selList").addEventListener("input",e=>{const box=e.target.closest(".selitem");if(!box)return;const it=SEL.get(box.dataset.path);if(it&&e.target.dataset.f){it[e.target.dataset.f]=e.target.value;if(e.target.dataset.f!=="title")box.querySelector(".est").textContent=estimate(it)}});
+$("#selList").addEventListener("change",e=>{if(e.target.dataset.f==="layout"){document.activeElement.blur();renderSel()}});
+$("#selList").addEventListener("click",e=>{
+  const box=e.target.closest(".selitem"); if(!box)return; const it=SEL.get(box.dataset.path);
+  if(e.target.closest("[data-rm]")){SEL.delete(box.dataset.path);renderLib();document.activeElement.blur();renderSel();return}
+  if(e.target.closest("[data-mark]")){openMarker(it);return}
+  if(e.target.closest("[data-unmark]")){it.cam=null;it.game=null;renderSel()}
+});
+$("#runBtn").onclick=async()=>{
+  const items=[...SEL.values()]; if(!items.length)return;
+  if(items.some(it=>(it.layout||S.layout.type)==="stacked")&&!ASSETS.loops.length) return toast("No loop videos: add one in the “Satisfying loop video” section","err");
+  if(items.some(it=>(it.subs==="on"||(it.subs===""&&S.subtitles.enabled)))&&!ASSETS.subtitles) return toast("Subtitles are on, but faster-whisper is not installed","err");
+  $("#runBtn").disabled=true; let ok=0;
+  for(const it of items){
+    const ov=clone(S); const mode=it.mode||S.mode; delete ov.mode;
+    if(it.layout) ov.layout.type=it.layout;
+    if(it.banner==="on"||it.banner==="off") ov.banner.enabled=it.banner==="on";
+    else if(it.banner){ov.banner.enabled=true;ov.banner.selection="fixed";ov.banner.file=it.banner}
+    if(it.loop){ov.loop_video.selection="fixed";ov.loop_video.file=it.loop}
+    if(it.subs) ov.subtitles.enabled=it.subs==="on";
+    if(it.cam) ov.layout.facecam.cam=it.cam;
+    if(it.game) ov.layout.facecam.game=it.game;
+    try{await api("/jobs",{method:"POST",body:JSON.stringify({input:it.path,mode,overrides:ov,meta:{title:it.title,source_name:it.name}})});ok++}
+    catch(e){toast(it.name+": "+e.message,"err")}
+  }
+  if(ok){toast(`Added to queue: ${ok}`,"ok");SEL.clear();renderLib();renderSel();switchTab("jobs")}
+  $("#runBtn").disabled=!SEL.size;
+};
+
+// ================================================================ QUEUE
+let clipFilter="ready", jobsTimer=null, lastClipsKey="", TAB="montage", lastDoneCount=null;
+let CLIPS=[], CSEL=new Set(), clipJob="", lastClickedClip=null;
+function switchTab(t){TAB=t;$$(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+t));
+  $("main").scrollTop=0; updateSelbar();
+  if(t==="jobs")refreshJobs(true); if(t==="clips")refreshClips(true); if(t==="storage")loadStorage()}
+$$(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey&&/^[1-4]$/.test(e.key)){e.preventDefault();switchTab(["montage","jobs","clips","storage"][+e.key-1])}
+  if(TAB==="clips"&&e.ctrlKey&&e.key.toLowerCase()==="a"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();selectAllClips(true)}
+  if(e.key==="Escape"&&CSEL.size&&!$("#dlgModal").classList.contains("on")){CSEL.clear();renderClipSel()}
+});
+const ST={queued:"queued",processing:"editing…",done:"done",failed:"failed",canceled:"canceled"};
+async function refreshJobs(force){
+  clearTimeout(jobsTimer);
+  try{
+    const jobs=await api("/jobs?limit=60");
+    const active=jobs.filter(j=>j.status==="queued"||j.status==="processing").length;
+    const b=$("#activeBadge"); b.textContent=active; b.classList.toggle("hide",!active);
+    const doneN=jobs.filter(j=>j.status==="done").length;
+    if(lastDoneCount!==null&&doneN>lastDoneCount){const j=jobs.find(x=>x.status==="done");
+      toast(`Done: ${plural(j.clips_count,"clip")} — ${(j.meta&&j.meta.source_name)||""}`,"ok",{label:"Open clips",fn:()=>{clipJob="";switchTab("clips")}});
+      if(TAB==="clips")refreshClips(true); else refreshClipCount()}
+    lastDoneCount=doneN;
+    $("#jobsSub").textContent=active?`in progress: ${active}`:"all processed";
+    if(TAB==="jobs"){
+      $("#jobsBody").innerHTML=jobs.length?jobs.map(j=>{
+        const name=(j.meta&&j.meta.source_name)||String(j.input).split(/[\\/]/).pop();
+        const pct=j.status==="done"?100:(j.progress||0);
+        return `<tr><td><span class="st ${j.status}">${ST[j.status]||j.status}</span></td>
+          <td title="${esc(j.input)}">${esc(name)}${j.error?`<div class="small" style="color:var(--err);max-width:420px">${esc(j.error.slice(0,220))}</div>`:""}</td>
+          <td>${j.mode==="cut"?"✂ cut":"🎞 ready"}</td>
+          <td>${j.status==="processing"||j.status==="done"?`<div class="pbar"><i style="width:${pct}%"></i></div><div class="small muted">${pct.toFixed(0)}% ${esc(j.status==="done"?"done":(j.progress_text||""))}</div>`:""}</td>
+          <td>${j.clips_count||""}</td><td class="small muted">${fmtTime(j.created_at)}</td>
+          <td>${j.status==="queued"?`<button class="btn sm" data-job="cancel" data-id="${j.id}">cancel</button>`:""}${j.status==="failed"||j.status==="canceled"?`<button class="btn sm" data-job="retry" data-id="${j.id}">retry</button>`:""}${j.clips_count?`<button class="btn sm" data-jobclips="${j.id}" data-name="${esc(name)}">clips →</button>`:""}</td></tr>`}).join(""):'<tr><td colspan="7"><div class="empty">The queue is empty. Select videos on the “Create” page and press “Start editing”.</div></td></tr>';
+    }
+    jobsTimer=setTimeout(refreshJobs,active?1500:4000);
+    $("#srvStatus").innerHTML='<i></i>'+(active?"editing in progress…":"engine running");
+  }catch(e){$("#srvStatus").innerHTML='<i style="background:var(--err)"></i>no connection';jobsTimer=setTimeout(refreshJobs,4000)}
+}
+$("#clearHistory").onclick=async()=>{const r=await api("/jobs/clear",{method:"POST",body:"{}"});toast(r.removed.length?`Removed jobs: ${r.removed.length}`:"Nothing to remove — finished jobs still have clips","ok");refreshJobs(true)};
+
+// ================================================================ CLIPS: select, ZIP, export, delete
+async function refreshClipCount(){const c=await api("/clips?status=ready&limit=10000").catch(()=>null);if(!c)return;const b=$("#clipsBadge");b.textContent=c.length;b.classList.toggle("hide",!c.length)}
+async function refreshClips(force){
+  const clips=await api("/clips?order=desc&limit=2000"+(clipFilter?"&status="+clipFilter:"")+(clipJob?"&job_id="+encodeURIComponent(clipJob):"")).catch(e=>{toast(e.message,"err");return null});
+  if(!clips)return;
+  CLIPS=clips.filter(c=>c.status!=="deleted");
+  const ids=new Set(CLIPS.map(c=>c.id)); CSEL.forEach(id=>{if(!ids.has(id))CSEL.delete(id)});
+  const key=JSON.stringify(CLIPS.map(c=>[c.id,c.status,Object.keys(c.posts||{}).length]));
+  if(force||key!==lastClipsKey){lastClipsKey=key;renderClips()}
+  if(!clipFilter||clipFilter==="ready")refreshClipCount();
+}
+function clipTitle(c){return (c.meta&&c.meta.title)||c.file_name}
+function visibleClips(){const q=$("#clipSearch").value.trim().toLowerCase();return CLIPS.filter(c=>!q||clipTitle(c).toLowerCase().includes(q)||c.file_name.toLowerCase().includes(q))}
+function renderClips(){
+  const list=visibleClips();
+  $("#clipsSub").textContent=plural(list.length,"clip");
+  $("#jobFilterChip").innerHTML=clipJob?`<span class="jobchip">job: ${esc(clipJob.slice(-6))}<button id="jobChipX" title="Show all">✕</button></span>`:"";
+  $("#clips").innerHTML=list.length?list.map(c=>{
+    const pubs=Object.values(c.posts||{}).filter(p=>p.status==="published").map(p=>`<span class="pub">${esc(p.platform)} ✓</span>`).join(" ");
+    return `<div class="clip ${CSEL.has(c.id)?"sel":""}" data-cid="${esc(c.id)}">
+      <div class="ck" data-ck title="Select (Shift — range)"></div>
+      <div class="poster" data-play="${esc(c.file_url)}" style="background-image:url('/thumb?path=${encodeURIComponent(c.path)}')"><span class="dur">${fmtDur(c.duration)}</span>${c.status==="published"?'<span class="status-dot" style="color:var(--ok)">published</span>':""}</div>
+      <div class="info"><div title="${esc(c.file_name)}" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${esc(clipTitle(c))}</div>
+      <div class="muted">part ${c.idx}${c.params&&c.params.banner?" · banner":""}${c.params&&c.params.subtitles?" · subtitles":""} · ${fmtTime(c.created_at)}</div>
+      ${pubs?`<div>${pubs}</div>`:""}
+      <div class="acts"><button class="btn sm" data-clip="open" data-path="${esc(c.path)}" title="Show in folder">📁 Show</button><button class="btn sm ghost" data-clip="del" data-id="${esc(c.id)}" title="Delete">🗑</button></div></div></div>`}).join("")
+    :`<div class="empty" style="grid-column:1/-1">${clipFilter==="ready"?"No ready clips yet. They will appear here after editing.":"Nothing here"}</div>`;
+  renderClipSel();
+}
+function renderClipSel(){
+  $$("#clips .clip").forEach(el=>el.classList.toggle("sel",CSEL.has(el.dataset.cid)));
+  $("#clips").classList.toggle("selecting",CSEL.size>0);
+  updateSelbar();
+}
+function updateSelbar(){
+  const n=CSEL.size, on=TAB==="clips"&&n>0;
+  $("#selbar").classList.toggle("on",on);
+  if(n)$("#selbarCnt").textContent=`Selected: ${plural(n,"clip")}`;
+  const all=visibleClips(); $("#clipSelAll").textContent=all.length&&all.every(c=>CSEL.has(c.id))?"Deselect all":"Select all";
+}
+function selectAllClips(force){const vis=visibleClips();const all=force??!vis.every(c=>CSEL.has(c.id));vis.forEach(c=>all?CSEL.add(c.id):CSEL.delete(c.id));renderClipSel()}
+$("#clipSelAll").onclick=()=>selectAllClips();
+$("#selNone").onclick=()=>{CSEL.clear();renderClipSel()};
+$("#clipSearch").oninput=()=>renderClips();
+$("#clips").addEventListener("click",e=>{
+  const card=e.target.closest(".clip"); if(!card)return;
+  const ck=e.target.closest("[data-ck]");
+  if(ck||(CSEL.size&&e.target.closest(".poster"))||e.ctrlKey){
+    e.stopPropagation(); const id=card.dataset.cid, vis=visibleClips().map(c=>c.id);
+    if(e.shiftKey&&lastClickedClip&&vis.includes(lastClickedClip)){const a=vis.indexOf(lastClickedClip),b=vis.indexOf(id);vis.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>CSEL.add(x))}
+    else CSEL.has(id)?CSEL.delete(id):CSEL.add(id);
+    lastClickedClip=id; renderClipSel();
+  }
+},true);
+const today=()=>new Date().toISOString().slice(0,10);
+$("#zipBtn").onclick=async()=>{
+  const ids=[...CSEL]; if(!ids.length)return;
+  const srt=$("#zipSrt").checked, name=`clips_${today()}_${ids.length}.zip`;
+  if(APP()){
+    const dest=await APP().save_zip(name); if(!dest)return;
+    busy(`Building archive (${plural(ids.length,"clip")})…`);
+    try{const r=await api("/archive",{method:"POST",body:JSON.stringify({ids,dest,include_srt:srt})});busy();
+      toast(`ZIP ready: ${plural(r.files,"file")}, ${fmtSize(r.bytes)}`,"ok",{label:"Show",fn:()=>openPath(r.path)});
+      if(await ask("Archive saved","Delete these clips from Studio to free up space?\n"+delWord(),{ok:"Delete clips",danger:true})) await deleteClips(ids,true);
+    }catch(e){busy();toast(e.message,"err")}
+  }else{
+    busy("Building archive…");
+    try{const r=await api("/archive",{method:"POST",body:JSON.stringify({ids,include_srt:srt})});busy();location.href=r.download_url}catch(e){busy();toast(e.message,"err")}
+  }
+};
+$("#exportBtn").onclick=async()=>{
+  const ids=[...CSEL]; if(!ids.length)return; if(!APP())return toast("Export to folder works in the Studio app. In a browser, use ZIP.");
+  const dir=await APP().pick_folder(); if(!dir)return;
+  const files=CLIPS.filter(c=>CSEL.has(c.id)).map(c=>c.path);
+  busy("Copying files…"); try{const r=await APP().export_files(files,dir,$("#zipSrt").checked);busy();toast(`Copied ${plural(r,"file")}`,"ok",{label:"Open folder",fn:()=>openPath(dir)})}catch(e){busy();toast(String(e),"err")}
+};
+async function deleteClips(ids,silent){
+  if(!silent&&!await ask(`Delete ${plural(ids.length,"clip")}?`,delWord(),{ok:"Delete",danger:true}))return;
+  const r=await api("/clips/delete",{method:"POST",body:JSON.stringify({ids})});
+  ids.forEach(id=>CSEL.delete(id)); toast(`Deleted ${plural(r.clips_deleted,"clip")} · freed ${fmtSize(r.freed_bytes)}`,"ok");
+  refreshClips(true); refreshDisk();
+}
+$("#delSelBtn").onclick=()=>deleteClips([...CSEL]);
+document.addEventListener("click",async e=>{
+  const j=e.target.closest("[data-job]"); if(j){await api(`/jobs/${j.dataset.id}/${j.dataset.job}`,{method:"POST"});refreshJobs(true);return}
+  const jc=e.target.closest("[data-jobclips]"); if(jc){clipJob=jc.dataset.jobclips;clipFilter="";$$("#clipFilter button").forEach(x=>x.classList.toggle("on",x.dataset.v===""));switchTab("clips");return}
+  if(e.target.closest("#jobChipX")){clipJob="";refreshClips(true);return}
+  const p=e.target.closest("[data-play]"); if(p){play(p.dataset.play);return}
+  const c=e.target.closest("[data-clip]"); if(c){
+    if(c.dataset.clip==="open") openPath(c.dataset.path);
+    if(c.dataset.clip==="del") deleteClips([c.dataset.id]);
+  }
+});
+$("#clipFilter").onclick=e=>{const b=e.target.closest("button");if(!b)return;clipFilter=b.dataset.v;$$("#clipFilter button").forEach(x=>x.classList.toggle("on",x===b));CSEL.clear();refreshClips(true)};
+
+// ================================================================ STORAGE
+const AREA_COLORS={output:"#7c5cff",library:"#ff4d8d",processed:"#f5b041",failed:"#ff7a59",thumbs:"#2ed3c6",transcripts:"#4aa3ff",tmp:"#9aa3b5",archives:"#3ecf74",logs:"#5d6577"};
+const AREA_LABELS={output:"Finished clips",library:"Source library",processed:"Processed sources",failed:"Failed sources",thumbs:"Previews (cache)",transcripts:"Transcripts (cache)",tmp:"Temporary files",archives:"ZIP archives",logs:"Logs"};
+let STG=null;
+async function refreshDisk(){
+  const s=await api("/storage").catch(()=>null); if(!s)return null; STG=s;
+  if(s.disk){const used=s.disk.total-s.disk.free;$("#diskMini").textContent=`Disk: ${fmtSize(s.disk.free)} free of ${fmtSize(s.disk.total)}`;$("#diskBar").style.width=(used/s.disk.total*100).toFixed(1)+"%";$("#diskBar").style.background=s.disk.free/s.disk.total<0.1?"var(--err)":""}
+  return s;
+}
+async function loadStorage(){
+  const s=await refreshDisk(); if(!s)return;
+  const A=Object.fromEntries(s.areas.map(a=>[a.key,a]));
+  const lbl=a=>AREA_LABELS[a.key]||a.label;
+  $("#stTotal").textContent=fmtSize(s.total_bytes);
+  $("#stFree").textContent=s.disk?fmtSize(s.disk.free):"—";
+  $("#stClips").textContent=`${s.clips.ready||0} / ${s.clips.published||0}`;
+  $("#stRecycle").checked=RECYCLE();
+  const tot=s.total_bytes||1;
+  $("#stBar").innerHTML=s.areas.filter(a=>a.bytes>0).map(a=>`<i style="width:${a.bytes/tot*100}%;background:${AREA_COLORS[a.key]}" title="${esc(lbl(a))}: ${fmtSize(a.bytes)}"></i>`).join("");
+  $("#stLegend").innerHTML=s.areas.filter(a=>a.bytes>0).map(a=>`<span style="--c:${AREA_COLORS[a.key]}">${esc(lbl(a))} · ${fmtSize(a.bytes)}</span>`).join("")||"<span>empty</span>";
+  const cache=["thumbs","transcripts","tmp"].reduce((x,k)=>x+(A[k]?.bytes||0),0);
+  const src=(A.processed?.bytes||0)+(A.failed?.bytes||0);
+  const misc=(A.archives?.bytes||0)+(A.logs?.bytes||0);
+  const card=(ic,title,size,text,acts,color)=>`<div class="scard"><div class="h"><div class="ic" style="background:${color}22">${ic}</div><b>${title}</b><span class="size">${size}</span></div><p>${text}</p><div class="acts">${acts}</div></div>`;
+  $("#stCards").innerHTML=[
+    card("🎞","Finished clips",fmtSize(A.output?.bytes||0),`Ready: ${s.clips.ready||0} · published: ${s.clips.published||0}. Before deleting, you can export them as a ZIP on the “Clips” page.`,
+      `<button class="btn" data-clean='{"clips":"published"}'>Delete published</button>
+       <span class="row" style="gap:6px"><button class="btn" data-clean-days="clips">Delete older than</button><input type="number" class="daysel" id="dClips" value="7" min="0"> days</span>
+       <button class="btn danger" data-clean='{"clips":"all"}' data-strong>Delete all</button>`,AREA_COLORS.output),
+    card("🗂","Source library",fmtSize(A.library?.bytes||0),"Videos you dragged in or downloaded by link. Finished clips don't depend on them.",
+      `<span class="row" style="gap:6px"><button class="btn" data-clean-days="library">Delete older than</button><input type="number" class="daysel" id="dLibrary" value="30" min="1"> days</span><button class="btn ghost" data-openpath="library">📁 Open</button>`,AREA_COLORS.library),
+    card("⚡","Cache",fmtSize(cache),"Previews, recognized speech, temporary files. Safe to clear — everything is recreated when needed.",
+      `<button class="btn" data-clean='{"cache":true}'>Clear cache</button>`,AREA_COLORS.thumbs),
+    card("📥","Processed sources",fmtSize(src),"Files in input/_done and input/_failed (after automatic processing).",
+      `<button class="btn" data-clean='{"processed":true,"failed":true}'>Delete</button>`,AREA_COLORS.processed),
+    card("🧾","History and archives",fmtSize(misc),`Jobs in history: ${Object.values(s.jobs||{}).reduce((a,b)=>a+b,0)}. Temporary ZIPs and logs.`,
+      `<button class="btn" data-clean='{"history":true}'>Clear job history</button><button class="btn" data-clean='{"archives":true,"logs":true}'>Delete ZIPs and logs</button>`,AREA_COLORS.archives),
+  ].join("");
+}
+$("#stRefresh").onclick=loadStorage;
+$("#stRecycle").onchange=async e=>{CFG=await api("/config",{method:"POST",body:JSON.stringify({storage:{use_recycle_bin:e.target.checked}})});toast(e.target.checked?"Deleted files will go to the Recycle Bin":"Files will be deleted permanently","ok")};
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-clean],[data-clean-days]"); if(!b)return;
+  let req, title;
+  if(b.dataset.cleanDays){const k=b.dataset.cleanDays, d=+$(k==="clips"?"#dClips":"#dLibrary").value||0;
+    req=k==="clips"?{clips:"all",older_than_days:d}:{library:true,older_than_days:Math.max(1,d)};
+    title=k==="clips"?`Delete clips older than ${d} days?`:`Delete library videos older than ${Math.max(1,d)} days?`}
+  else{req=JSON.parse(b.dataset.clean);title=b.textContent.trim()+"?"}
+  const perm=req.cache||req.archives||req.logs||req.history;
+  const text=req.history?"Finished jobs without clips will be removed from the list. No files are deleted.":perm?"Cache, ZIPs and logs are deleted right away (they aren't needed).":delWord();
+  if(!await ask(title,text,{ok:"Clean up",danger:!!b.dataset.strong||!perm}))return;
+  busy("Cleaning up…");
+  try{const r=await api("/cleanup",{method:"POST",body:JSON.stringify(req)});busy();
+    toast(req.history?`Removed jobs: ${r.jobs_removed}`:`Freed ${fmtSize(r.freed_bytes)} · ${plural(r.files,"file")}${r.clips_deleted?` · ${plural(r.clips_deleted,"clip")}`:""}`,"ok");
+    loadStorage(); if(req.clips){lastClipsKey="";refreshClipCount()}
+    if(req.library) loadLib();
+  }catch(er){busy();toast(er.message,"err")}
+});
+
+// ================================================================ BANNER CHROMA KEY
+let keyTimer=null, keyLastSrc="", keyLastPrev="";
+function previewBanner(){const b=S.banner;return (b.selection==="fixed"&&b.file)||(b.files||[])[0]||ASSETS.banners[0]?.path||""}
+function scheduleKeyPreview(){clearTimeout(keyTimer);keyTimer=setTimeout(updateKeyPreview,350)}
+function updateKeyPreview(){
+  const ck=S.banner.chroma||{}; if(!S.banner.enabled||!ck.enabled)return;
+  const path=previewBanner(); if(!path)return;
+  const t=1;
+  const src=`/frame?path=${encodeURIComponent(path)}&t=${t}`;
+  if(src!==keyLastSrc){keyLastSrc=src;$("#keyOrig").src=src}
+  const prev=`/keyprev?path=${encodeURIComponent(path)}&t=${t}&color=${encodeURIComponent(ck.color||"#00FF00")}&similarity=${ck.similarity}&blend=${ck.blend}&despill=${ck.despill?1:0}`;
+  if(prev!==keyLastPrev){keyLastPrev=prev;$("#keyPrev").src=prev}
+}
+$("#keyOrig").addEventListener("click",e=>{ // eyedropper
+  const img=e.target, r=img.getBoundingClientRect();
+  const c=document.createElement("canvas"); c.width=img.naturalWidth; c.height=img.naturalHeight;
+  const ctx=c.getContext("2d"); ctx.drawImage(img,0,0);
+  const x=clamp(Math.floor((e.clientX-r.left)/r.width*c.width),0,c.width-1), y=clamp(Math.floor((e.clientY-r.top)/r.height*c.height),0,c.height-1);
+  const d=ctx.getImageData(x,y,1,1).data;
+  S.banner.chroma.color="#"+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,"0")).join("").toUpperCase();
+  render(); toast("Background color: "+S.banner.chroma.color);
+});
+
+// ================================================================ WEBCAM MARKING
+const MK={item:null,video:null,cam:null,game:null,target:"cam",drag:null};
+function openMarker(item){
+  const v=item||[...SEL.values()][0]||LIB[0];
+  if(!v) return toast("First add or select a stream video","err");
+  MK.item=item||null; MK.video=v;
+  const fc=S.layout.facecam;
+  MK.cam=clone((item&&item.cam)||fc.cam); MK.game=clone((item&&item.game)||fc.game);
+  $("#markSrc").textContent="Video: "+v.name+(item?"":" (first selected — you can open marking for any video from the “Selected” list)");
+  $("#markSaveItem").classList.toggle("hide",!item);
+  const dur=v.duration||10; const tm=$("#markTime"); tm.max=Math.max(1,Math.floor(dur)); tm.value=Math.min(5,Math.floor(dur/3));
+  loadFrame(); setTarget("cam"); $("#markModal").classList.add("on");
+}
+function loadFrame(){const t=$("#markTime").value;$("#markTimeLbl").textContent=fmtDur(+t);$("#markImg").src=`/frame?path=${encodeURIComponent(MK.video.path)}&t=${t}`}
+$("#markTime").onchange=loadFrame; $("#markTime").oninput=()=>$("#markTimeLbl").textContent=fmtDur(+$("#markTime").value);
+function setTarget(t){MK.target=t;$$("#markTarget button").forEach(b=>b.classList.toggle("on",b.dataset.v===t));drawRects()}
+$("#markTarget").onclick=e=>{const b=e.target.closest("button");if(b)setTarget(b.dataset.v)};
+function drawRects(){
+  for(const [id,r] of [["#rCam",MK.cam],["#rGame",MK.game]]){const el=$(id);Object.assign(el.style,{left:r.x*100+"%",top:r.y*100+"%",width:r.w*100+"%",height:r.h*100+"%"})}
+  $("#rGame").style.zIndex=MK.target==="game"?2:1; $("#rCam").style.zIndex=MK.target==="cam"?2:1;
+}
+function srcDims(){const img=$("#markImg");return[MK.video.width||img.naturalWidth||1920,MK.video.height||img.naturalHeight||1080]}
+function targetAspect(){const fc=S.layout.facecam;const cr=MK.target==="cam"?fc.cam_ratio:1-fc.cam_ratio;return 1080/(1920*cr)}
+// lock proportions only if the block is in "fill" mode — otherwise the area is included as is
+function lockActive(){const fc=S.layout.facecam;return $("#markLock").checked&&(MK.target==="cam"?fc.cam_fit:fc.game_fit)==="crop"}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+$("#marker").addEventListener("mousedown",e=>{e.preventDefault();const b=$("#markImg").getBoundingClientRect();MK.drag={b,x0:clamp((e.clientX-b.left)/b.width,0,1),y0:clamp((e.clientY-b.top)/b.height,0,1)}});
+document.addEventListener("mousemove",e=>{
+  if(!MK.drag)return; const {b,x0,y0}=MK.drag;
+  let x1=clamp((e.clientX-b.left)/b.width,0,1), y1=clamp((e.clientY-b.top)/b.height,0,1);
+  let w=Math.abs(x1-x0), h=Math.abs(y1-y0);
+  if(lockActive()){
+    const [sw,sh]=srcDims(), A=targetAspect();
+    h=w*sw/(sh*A);
+    const maxH=y1>=y0?1-y0:y0; if(h>maxH){h=maxH;w=h*sh*A/sw}
+    const maxW=x1>=x0?1-x0:x0; if(w>maxW){w=maxW;h=w*sw/(sh*A)}
+  }
+  const x=x1>=x0?x0:x0-w, y=y1>=y0?y0:y0-h;
+  MK[MK.target]={x:+x.toFixed(4),y:+y.toFixed(4),w:+Math.max(w,0.02).toFixed(4),h:+Math.max(h,0.02).toFixed(4)};
+  drawRects();
+});
+document.addEventListener("mouseup",()=>{MK.drag=null});
+$("#markGameFull").onclick=()=>{MK.game={x:0,y:0,w:1,h:1};drawRects()};
+$("#markClose").onclick=()=>$("#markModal").classList.remove("on");
+$("#markSaveGlobal").onclick=()=>{S.layout.facecam.cam=clone(MK.cam);S.layout.facecam.game=clone(MK.game);$("#markModal").classList.remove("on");render();toast("Marking applied to settings. Save a preset so you don't have to mark it again.","ok")};
+$("#markSaveItem").onclick=()=>{if(!MK.item)return;MK.item.cam=clone(MK.cam);MK.item.game=clone(MK.game);$("#markModal").classList.remove("on");renderSel();toast("Marking saved for “"+MK.item.name+"”","ok")};
+$("#markGlobal").onclick=()=>openMarker(null);
+
+// ---- player
+function play(src){$("#player").src=src;$("#modal").classList.add("on")}
+function closeModal(){$("#player").pause();$("#player").removeAttribute("src");$("#modal").classList.remove("on")}
+$("#modalX").onclick=closeModal; $("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("#markModal").classList.remove("on")}});
+
+// ================================================================ START
+(async function init(){
+  try{
+    buildRanges(); bindSettings();
+    CFG=await api("/config"); S=pickSettings(CFG);
+    ASSETS=await api("/assets"); folderOptions(); fillAssetSelects(); render();
+    await loadLib(ASSETS.folders.library);
+    await loadPresets(); pollDownloads(); refreshJobs(); refreshClipCount(); refreshDisk();
+    setInterval(refreshDisk,60000);
+  }catch(e){toast("Can't connect to the ShortsBot engine: "+e.message,"err");$("#srvStatus").innerHTML='<i style="background:var(--err)"></i>no connection'}
+})();
+</script>
+</body>
+</html>

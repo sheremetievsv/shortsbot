@@ -1,0 +1,204 @@
+{
+  "paths": {
+    "input": "automation/workspace/input",
+    "output": "automation/workspace/output",
+    "processed": "automation/workspace/input/_done",
+    "failed": "automation/workspace/input/_failed",
+    "library": "automation/workspace/input/_downloads",
+    "thumbs": "automation/workspace/data/thumbs",
+    "transcripts": "automation/workspace/data/transcripts",
+    "tmp": "automation/workspace/data/tmp",
+    "archives": "automation/workspace/data/archives",
+    "logs": "automation/workspace/logs",
+    "db": "automation/workspace/data/automation.db",
+    "loops": "loops",
+    "banners": "banners",
+    "presets": "presets"
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "workers": 1,
+    "api_key": "",
+    "public_base_url": ""
+  },
+  "queue": {
+    "auto_scan_seconds": 30,
+    "move_processed": true,
+    "platforms": [
+      "tiktok",
+      "youtube"
+    ],
+    "delete_file_when_published": false
+  },
+  "notify": {
+    "webhook_url": "",
+    "secret": "",
+    "retries": 3
+  },
+  "retention": {
+    "clips_days": 0,
+    "published_days": 3,
+    "processed_days": 7,
+    "cache_days": 14,
+    "archives_hours": 6,
+    "logs_days": 30,
+    "jobs_days": 30,
+    "check_every_minutes": 60
+  },
+  "storage": {
+    "use_recycle_bin": false
+  },
+  "mode": "cut",
+  "cut": {
+    "segment_seconds": 60,
+    "start_offset": 0,
+    "end_trim": 0,
+    "min_last_segment": 15,
+    "merge_short_last": true,
+    "max_segments": 0
+  },
+  "short": {
+    "max_duration": 0
+  },
+  "layout": {
+    "type": "stacked",
+    "stacked": {
+      "top_ratio": 0.5,
+      "top_fit": "crop",
+      "loop_position": "bottom"
+    },
+    "vertical": {
+      "fit": "blur"
+    },
+    "facecam": {
+      "cam": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 0.3,
+        "h": 0.3
+      },
+      "game": {
+        "x": 0.0,
+        "y": 0.0,
+        "w": 1.0,
+        "h": 1.0
+      },
+      "cam_ratio": 0.35,
+      "cam_position": "top",
+      "cam_fit": "crop",
+      "game_fit": "blur"
+    }
+  },
+  "loop_video": {
+    "selection": "random",
+    "file": "",
+    "files": [],
+    "random_start": true
+  },
+  "banner": {
+    "enabled": false,
+    "selection": "random",
+    "file": "",
+    "files": [],
+    "path": "banners",
+    "at": "50%",
+    "mode": "overlay",
+    "width_ratio": 0.9,
+    "use_audio": true,
+    "volume": 1.0,
+    "max_seconds": 0,
+    "min_clip_seconds": 8,
+    "chroma": {
+      "enabled": true,
+      "color": "#00FF00",
+      "similarity": 0.25,
+      "blend": 0.08,
+      "despill": true
+    }
+  },
+  "subtitles": {
+    "enabled": false,
+    "model": "small",
+    "language": "auto",
+    "device": "cpu",
+    "compute_type": "int8",
+    "style": "karaoke",
+    "words_per_line": 3,
+    "max_chars": 20,
+    "uppercase": true,
+    "font": "Arial Black",
+    "fonts_dir": "C:/Windows/Fonts",
+    "font_size": 78,
+    "color": "#FFFFFF",
+    "highlight_color": "#FFE600",
+    "outline_color": "#000000",
+    "outline": 6,
+    "shadow": 2,
+    "position": 0.5,
+    "save_srt": true
+  },
+  "uniqueness": {
+    "enabled": true,
+    "zoom": [
+      1.01,
+      1.05
+    ],
+    "brightness": [
+      -0.025,
+      0.025
+    ],
+    "contrast": [
+      0.97,
+      1.04
+    ],
+    "saturation": [
+      0.95,
+      1.08
+    ],
+    "gamma": [
+      0.97,
+      1.03
+    ],
+    "hue_degrees": [
+      -3,
+      3
+    ],
+    "noise": [
+      0,
+      3
+    ],
+    "speed": [
+      1.0,
+      1.03
+    ],
+    "pitch": [
+      0.985,
+      1.015
+    ],
+    "volume_db": [
+      -1.0,
+      1.0
+    ],
+    "crf": [
+      20,
+      23
+    ],
+    "mirror_chance": 0.0,
+    "strip_metadata": true
+  },
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "codec": "libx264",
+    "preset": "veryfast",
+    "audio_bitrate": "160k",
+    "max_bitrate": "12M"
+  },
+  "ffmpeg": {
+    "ffmpeg": "ffmpeg",
+    "ffprobe": "ffprobe",
+    "timeout_seconds": 3600
+  }
+}

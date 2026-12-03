@@ -1,0 +1,7 @@
+# Studio desktop window
+pywebview>=5.0
+# Download from YouTube / TikTok / Instagram links
+yt-dlp
+# Speech-to-text subtitles (optional, ~200 MB of packages + model downloaded on first use)
+faster-whisper
+numpy

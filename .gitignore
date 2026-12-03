@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Media and archives (never commit videos)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.m4v
+*.zip
+*.srt
+*.part
+
+# User data and working folders (created automatically on first run)
+library/
+output/
+input/
+data/
+logs/
+automation/workspace/
+loops/*
+!loops/.gitkeep
+banners/*
+!banners/.gitkeep
+presets/*
+!presets/.gitkeep
+
+# Local settings (automation/config.json contains your API key)
+studio/config.json
+automation/config.json
