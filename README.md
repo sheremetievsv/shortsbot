@@ -26,7 +26,24 @@ The two apps don't interfere and can run at the same time: each has its own queu
 - **Export:** select clips → ZIP archive or copy to a folder.
 - **Cleanup:** see what takes space, delete in one click (to the Recycle Bin by default).
 
-## Installation (any Windows 10/11 PC)
+## Download the ready-made app (no Python needed)
+
+1. Go to **[Releases](https://github.com/sheremetievsv/shortsbot/releases/latest)** and download
+   `ShortsBot-Studio-win64.zip`.
+2. Unzip it anywhere (e.g. Documents) — keep the whole folder together.
+3. Double-click **`ShortsBot Studio.exe`**. Python, FFmpeg and all libraries are included.
+
+Your clips and settings are saved inside that folder. Windows 10/11 64-bit. If SmartScreen warns about an
+unknown app, click **More info → Run anyway** (the exe isn't code-signed).
+
+### Build the exe yourself
+On a PC with Python and FFmpeg (run `install.bat` first):
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+Result: `dist\ShortsBot Studio\` and `dist\ShortsBot-Studio-win64.zip`.
+
+## Installation from source (any Windows 10/11 PC)
 
 1. Download the project: **Code → Download ZIP** on GitHub and unzip it, or:
    ```powershell
@@ -124,7 +141,8 @@ studio/           desktop app (main.py, ui/, icon.ico)
 automation/       n8n / Make module (main.py, config.example.json, README.md)
 loops/ banners/   loop videos and banners (shared, not in git)
 presets/          settings presets (shared, not in git)
-install.bat       one-click installer
+install.bat       one-click installer (run from source)
+build.ps1         builds the standalone ShortsBot Studio.exe with FFmpeg included
 Studio.bat  Automation.bat
 ```
 

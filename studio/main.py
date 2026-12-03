@@ -13,14 +13,20 @@ import sys
 import threading
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-sys.path.insert(0, str(ROOT))
+FROZEN = bool(getattr(sys, "frozen", False))  # standalone "ShortsBot Studio.exe" (PyInstaller)
+if FROZEN:
+    HERE = Path(sys._MEIPASS) / "studio"          # bundled ui/ and icon
+    ROOT = Path(sys.executable).resolve().parent  # user data lives next to the .exe
+    CONFIG_PATH = ROOT / "config.json"
+else:
+    HERE = Path(__file__).resolve().parent
+    ROOT = HERE.parent
+    CONFIG_PATH = HERE / "config.json"
+    sys.path.insert(0, str(ROOT))
 
 from shortsbot import __version__, server  # noqa: E402
 from shortsbot.config import load_config, locate_tools, resolve  # noqa: E402
 
-CONFIG_PATH = HERE / "config.json"
 ICON = HERE / "icon.ico"
 TITLE = "ShortsBot Studio"
 APP_ID = "ShortsBot.Studio.1"
@@ -46,6 +52,11 @@ def check_requirements(cfg):
     missing = locate_tools(cfg)
     if missing:
         problems.append("FFmpeg was not found (" + ", ".join(missing) + ").")
+    if problems and FROZEN:
+        message_box("ShortsBot Studio can't start:\n\n- " + "\n- ".join(problems)
+                    + "\n\nThe 'ffmpeg' folder next to ShortsBot Studio.exe is missing or damaged. "
+                    "Extract the downloaded ZIP again (the whole folder, not just the .exe).")
+        return False
     if problems:
         message_box("ShortsBot Studio can't start:\n\n- " + "\n- ".join(problems)
                     + "\n\nRun install.bat in the ShortsBot folder to install everything automatically,"
@@ -116,17 +127,21 @@ def apply_icon():
 
 def create_shortcut():
     """Ярлык на рабочем столе и в меню Пуск."""
-    pyw = Path(sys.executable).with_name("pythonw.exe")
-    if not pyw.exists():
-        pyw = Path(sys.executable)
+    if FROZEN:
+        target, args, icon = Path(sys.executable), "", Path(sys.executable)
+    else:
+        target = Path(sys.executable).with_name("pythonw.exe")
+        if not target.exists():
+            target = Path(sys.executable)
+        args, icon = f'"{HERE / "main.py"}"', ICON
     ps = f"""
 $ws = New-Object -ComObject WScript.Shell
 foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {{
   $s = $ws.CreateShortcut((Join-Path $dir '{TITLE}.lnk'))
-  $s.TargetPath = '{pyw}'
-  $s.Arguments = '"{HERE / 'main.py'}"'
+  $s.TargetPath = '{target}'
+  $s.Arguments = '{args}'
   $s.WorkingDirectory = '{ROOT}'
-  $s.IconLocation = '{ICON},0'
+  $s.IconLocation = '{icon},0'
   $s.Description = 'ShortsBot Studio - vertical clip maker'
   $s.Save()
   Write-Output (Join-Path $dir '{TITLE}.lnk')
@@ -140,11 +155,11 @@ foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFo
 # ---------------------------------------------------------------- API для JS (window.pywebview.api)
 class Api:
     def __init__(self):
-        self.window = None
+        self._window = None  # private: pywebview must not expose/walk the native window
 
     def _dlg(self, kind, **kw):
         import webview
-        return self.window.create_file_dialog(kind, **kw)
+        return self._window.create_file_dialog(kind, **kw)
 
     def pick_videos(self):
         import webview
@@ -197,9 +212,48 @@ class Api:
         return __version__
 
 
+def selftest(args):
+    """Check the bundled tools/libraries (for the standalone build). Writes logs/selftest.json.
+    Optional: a video path -> also edits one clip with subtitles end to end."""
+    import importlib
+    import json
+    cfg = load_config(CONFIG_PATH)
+    res = {"frozen": FROZEN, "root": str(ROOT), "missing_tools": locate_tools(cfg)}
+    for tool in ("ffmpeg", "ffprobe"):
+        try:
+            res[tool] = subprocess.run([cfg["ffmpeg"][tool], "-version"], capture_output=True, text=True,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                                       ).stdout.splitlines()[0]
+        except (OSError, IndexError) as e:
+            res[tool] = f"ERROR {e}"
+    for mod in ("webview", "faster_whisper", "ctranslate2", "av", "onnxruntime", "yt_dlp", "numpy"):
+        try:
+            importlib.import_module(mod)
+            res[mod] = "ok"
+        except Exception as e:  # noqa: BLE001
+            res[mod] = f"ERROR {e!r}"
+    if args:
+        from shortsbot import pipeline
+        from shortsbot.db import DB
+        db = DB(cfg)
+        req = pipeline.normalize_request(cfg, {"input": args[0], "mode": "short", "layout": "vertical",
+                                               "banner": False, "subtitles": True, "max_duration": 15})
+        src = pipeline.resolve_input(cfg, req["input"])
+        jid = db.create_job(req["mode"], src, req["overrides"], req["meta"], status="processing")
+        job = pipeline.run_job(cfg, db, db.get_job(jid))
+        res["job"] = {"status": job.get("status"), "error": job.get("error"),
+                      "clips": [c.get("file_name") for c in job.get("clips", [])]}
+    out = resolve(cfg["paths"]["logs"])
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "selftest.json").write_text(json.dumps(res, indent=2, default=str), encoding="utf-8")
+    return 0
+
+
 def main():
     if "--shortcut" in sys.argv:
         return create_shortcut()
+    if "--selftest" in sys.argv:
+        return selftest(sys.argv[sys.argv.index("--selftest") + 1:])
     if not single_instance():
         return None
     set_app_id()
@@ -220,7 +274,7 @@ def main():
     win = webview.create_window(TITLE, f"{url}/?key={key}", js_api=api, width=1440, height=920,
                                 min_size=(1080, 680), background_color="#0e1016",
                                 text_select=False)
-    api.window = win
+    api._window = win
     win.events.shown += lambda: threading.Timer(0.3, apply_icon).start()
     storage_dir = resolve("data/webview")
     try:

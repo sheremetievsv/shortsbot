@@ -1,9 +1,13 @@
 """Загрузка конфига: config.json поверх DEFAULTS, плюс переопределения на уровне задачи."""
 import copy
 import json
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# Standalone build (PyInstaller): data folders live next to the .exe, bundled files in sys._MEIPASS.
+FROZEN = bool(getattr(sys, "frozen", False))
+ROOT = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parent.parent
+BUNDLE = Path(getattr(sys, "_MEIPASS", ROOT))
 CONFIG_PATH = ROOT / "config.json"
 
 DEFAULTS = {
@@ -207,6 +211,10 @@ def locate_tools(cfg):
     missing = []
     for tool in ("ffmpeg", "ffprobe"):
         cur = cfg["ffmpeg"].get(tool) or tool
+        bundled = ROOT / "ffmpeg" / f"{tool}.exe"  # FFmpeg shipped with the standalone build
+        if cur == tool and bundled.is_file():
+            cfg["ffmpeg"][tool] = str(bundled)
+            continue
         if shutil.which(cur) or Path(cur).is_file():
             continue
         cands = []

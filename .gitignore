@@ -4,6 +4,10 @@ __pycache__/
 .venv/
 venv/
 
+# Standalone build output (build.ps1)
+build/
+dist/
+
 # Media and archives (never commit videos)
 *.mp4
 *.mov

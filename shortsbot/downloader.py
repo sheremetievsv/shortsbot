@@ -3,7 +3,6 @@ import importlib.util
 import re
 import shutil
 import subprocess
-import sys
 import threading
 import time
 import urllib.parse
@@ -18,12 +17,11 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def ytdlp_cmd():
-    exe = shutil.which("yt-dlp")
-    if exe:
-        return [exe]
+    """"api" = yt_dlp is importable (works in the standalone .exe too), or a yt-dlp executable command."""
     if importlib.util.find_spec("yt_dlp"):
-        return [sys.executable, "-m", "yt_dlp"]
-    return None
+        return "api"
+    exe = shutil.which("yt-dlp")
+    return [exe] if exe else None
 
 
 def list_tasks():
@@ -103,7 +101,45 @@ def _direct(url, dest, t, need_video):
     return f
 
 
+def _ytdlp_api(cfg, url, dest, t):
+    from yt_dlp import YoutubeDL
+
+    def hook(d):
+        if d.get("status") == "downloading":
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            if total:
+                _set(t, progress=min(99.0, round(d.get("downloaded_bytes", 0) * 100 / total, 1)))
+
+    class _Log:  # keep the last errors for the message, stay quiet otherwise
+        tail = []
+        def debug(self, msg): pass
+        def info(self, msg): pass
+        def warning(self, msg): pass
+        def error(self, msg): self.tail = (self.tail + [str(msg)])[-3:]
+
+    log = _Log()
+    opts = {"format": "bv*[ext=mp4][height<=1920]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
+            "merge_output_format": "mp4", "noplaylist": True, "restrictfilenames": True,
+            "outtmpl": str(dest / "%(title).70s_[%(id)s].%(ext)s"),
+            "progress_hooks": [hook], "logger": log, "quiet": True, "no_warnings": True,
+            "noprogress": True}
+    ff = shutil.which(cfg["ffmpeg"]["ffmpeg"])
+    if ff:
+        opts["ffmpeg_location"] = str(Path(ff).parent)
+    try:
+        with YoutubeDL(opts) as y:
+            info = y.extract_info(url, download=True)
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError("yt-dlp: " + (" | ".join(log.tail) or str(e))) from e
+    for d in (info or {}).get("requested_downloads") or []:
+        if d.get("filepath") and Path(d["filepath"]).exists():
+            return Path(d["filepath"])
+    raise RuntimeError("yt-dlp: the downloaded file was not found")
+
+
 def _ytdlp(yt, cfg, url, dest, t):
+    if yt == "api":
+        return _ytdlp_api(cfg, url, dest, t)
     ff = shutil.which(cfg["ffmpeg"]["ffmpeg"])
     cmd = yt + ["--no-playlist", "--newline", "--progress", "--restrict-filenames",
                 "-f", "bv*[ext=mp4][height<=1920]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
